@@ -965,7 +965,7 @@ if(game&&game.pos>=0){cur={idx:game.seq[game.pos],res:cache[norm(songs[game.seq[
 renderBoard();
 
 /* ===================== QUIZ ===================== */
-const RT_DEFAULT={url:'https://npsmoygqbemlvhsomqdy.supabase.co',key:'sb_publishable__qO8h5kp0f0WhL-rhWS66A_3gb1qgm8',base:''};
+const RT_DEFAULT={url:'https://npsmoygqbemlvhsomqdy.supabase.co',key:'sb_publishable__qO8h5kp0f0WhL-rhWS66A_3gb1qgm8',base:'https://muziekgames.vercel.app/'};
 const QDEF={mode:'quiz',rounds:15,secs:20,players:'teams',nTeams:4,teams:['Team Rood','Team Blauw','Team Goud','Team Groen','Team Paars','Team Wit'],sbUrl:'',sbKey:'',base:''};
 let qs=Object.assign({},QDEF,LS.get('qset',{}));
 qs.teams=QDEF.teams.map((t,i)=>(qs.teams&&qs.teams[i])||t);
