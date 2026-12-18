@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Muziekspellen: bingo en quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--pine:#0f3b2e;--pine2:#174a3b;--pine3:#22604d;--snow:#f7f4ec;--red:#d23a2f;--gold:#e8b33f;--ink:#14231d;--mute:#9fb8ad}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{accent-color:var(--gold);scrollbar-color:var(--pine3) #0a2c22}
+::selection{background:var(--gold);color:var(--ink)}
+body{margin:0;background:var(--pine) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='%23e8b33f' fill-opacity='.06'%3E%3Cpath d='M30 14l4 9 10 1.5-7 7 1.5 10-8.5-5-8.5 5 1.5-10-7-7 10-1.5z'/%3E%3Cpath d='M100 80l3 6.5 7 1-5 5 1 7-6-3.5-6 3.5 1-7-5-5 7-1z'/%3E%3C/g%3E%3Ccircle cx='108' cy='26' r='2' fill='%23f7f4ec' fill-opacity='.07'/%3E%3Ccircle cx='46' cy='112' r='1.6' fill='%23f7f4ec' fill-opacity='.07'/%3E%3C/svg%3E") 0 0/140px 140px;color:var(--snow);font:17px/1.5 Fredoka,system-ui,sans-serif;min-height:100vh}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border:0;border-radius:14px;padding:12px 18px;background:var(--pine3);color:var(--snow);font-weight:600;min-height:46px}
+button:hover{filter:brightness(1.1)}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.primary{background:var(--red);font-size:22px;padding:16px 26px}
+button.gold{background:var(--gold);color:var(--ink)}
+button:disabled{opacity:.4;cursor:default}
+input,select,textarea{background:var(--snow);color:var(--ink);border:0;border-radius:10px;padding:10px 12px;font-size:16px}
+nav{display:flex;gap:6px;align-items:center;padding:10px max(3vw,12px);background:#0a2c22;flex-wrap:wrap}
+nav h1{font-size:22px;margin:0 16px 0 0;font-weight:700;color:var(--gold)}
+nav button{background:transparent;min-height:40px;padding:8px 14px}
+nav button.on{background:var(--pine3)}
+nav .sp{flex:1}
+@media(max-width:600px){nav{flex-wrap:nowrap;overflow-x:auto}nav h1{font-size:18px;flex:none}nav button{flex:none}#fsBtn{display:none}}
+.tab{display:none;padding:clamp(14px,2.5vw,36px) max(3vw,12px)}.tab.on{display:block}
+.muted{color:var(--mute);font-size:15px}
+.chip{display:inline-block;margin-bottom:10px;background:var(--gold);color:var(--ink);border-radius:99px;padding:4px 12px;font-weight:600;font-size:15px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Spelen */
+.board{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
+@media(max-width:900px){.board{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--pine2);border-radius:28px;padding:clamp(18px,3vw,40px);display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);gap:clamp(18px,3vw,44px);align-items:center;min-height:62vh}
+@media(max-width:700px){.stage{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:901px) and (min-height:640px){.stage{min-height:calc(100vh - 62px - 2*clamp(14px,2.5vw,36px));grid-template-columns:minmax(0,min(48%,calc(100vh - 200px))) minmax(0,1fr)}}
+.stage{box-shadow:0 18px 50px -20px #0008}
+.art{aspect-ratio:1;position:relative;border-radius:18px;overflow:hidden;background:#0b3227;display:grid;place-items:center}
+.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.art img.in{animation:sleeve .7s cubic-bezier(.16,1,.3,1) both}
+@keyframes sleeve{from{clip-path:inset(0 0 0 100%);transform:translateX(-6%) scale(1.03);filter:brightness(1.4)}to{clip-path:inset(0);transform:none;filter:none}}
+.title.in,.artist.in{animation:rise .6s cubic-bezier(.16,1,.3,1) both}.artist.in{animation-delay:.08s}
+@keyframes rise{from{opacity:0;transform:translateY(14px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+.bingo{font-size:clamp(44px,7vw,72px);font-weight:700;color:var(--gold);line-height:1;margin:0 0 6px;position:relative;display:inline-block}
+.bingo i{position:absolute;width:20px;height:20px;left:50%;top:50%;background:var(--gold);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);animation:burst .9s cubic-bezier(.16,1,.3,1) both}
+@keyframes burst{from{transform:translate(-50%,-50%) scale(.3);opacity:1}to{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(1) rotate(160deg);opacity:0}}
+.disc{width:86%;height:86%}
+.spin .disc{animation:spin 3.2s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.num{font-size:clamp(22px,2.6vw,34px);color:var(--gold);font-weight:600;display:flex;align-items:baseline;gap:.35em;flex-wrap:wrap}
+.num .big{font-size:clamp(64px,8.5vw,148px);line-height:.9;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.num .of{color:var(--mute);font-weight:500}
+.title{font-size:clamp(34px,4.8vw,84px);line-height:1.05;font-weight:700;margin:.15em 0 .2em;text-wrap:balance}
+.artist{font-size:clamp(22px,2.8vw,40px);color:var(--mute);text-wrap:balance}
+.hidden-t{letter-spacing:.2em;color:#3f7a66}
+.bar{height:12px;background:#0b3227;border-radius:99px;overflow:hidden;margin:26px 0 8px}
+.bar i{display:block;height:100%;width:0;background:var(--gold)}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;align-items:center}
+.stage .ctrl button:not(.primary){padding:10px 14px}
+.side .ctrl button{padding:10px 14px}
+.side{background:var(--pine2);border-radius:22px;padding:18px}
+.side h3{margin:0 0 8px;font-size:19px}
+.played{list-style:none;margin:0;padding:0;max-height:52vh;overflow:auto}
+.played li{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #2a5c4c;font-size:15px}
+.played .ph{width:38px;height:38px;border-radius:6px;background:#0b3227;flex:none;display:grid;place-items:center;color:#3f7a66;font-weight:700}
+.played img{width:38px;height:38px;border-radius:6px;object-fit:cover;background:#0b3227;flex:none}
+.played b{color:var(--gold);width:26px;flex:none;text-align:right}
+.status{min-height:24px;margin-top:8px}
+.alert{background:var(--red);color:#fff;border-radius:12px;padding:8px 12px;font-weight:600;margin:10px 0}
+kbd{background:#0b3227;border-radius:5px;padding:0 6px;font-size:13px}
+
+/* Quiz */
+.qtop{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.qtop .sp{flex:1}
+.seg{display:inline-flex;background:#0b3227;border-radius:14px;padding:4px;gap:4px;flex-wrap:wrap}
+.seg button{background:transparent;min-height:40px;padding:8px 14px}
+.seg button.on{background:var(--gold);color:var(--ink)}
+.qprompt{font-size:clamp(22px,2.6vw,38px);font-weight:600;margin:.15em 0 .55em;text-wrap:balance}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.opt{display:flex;gap:12px;align-items:center;border-radius:16px;padding:12px 16px;font-weight:600;font-size:clamp(16px,1.5vw,26px);line-height:1.15;color:#fff;min-height:clamp(64px,10vh,120px);text-align:left;width:100%}
+.opt small{display:block;font-weight:500;font-size:.68em;opacity:.85;margin-top:3px}
+.opt .sh{width:1.25em;height:1.25em;flex:none;background:#fff}
+.o0{background:#c8372d}.o1{background:#2f6fb5}.o2{background:#b9891a}.o3{background:#2e8b57}
+.s0{clip-path:polygon(50% 4%,96% 92%,4% 92%)}.s1{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}.s2{border-radius:50%}.s3{border-radius:3px}
+.opt .cnt{margin-left:auto;font-size:.85em;font-variant-numeric:tabular-nums;opacity:.95}
+.opts.done .opt{opacity:.3}.opts.done .opt.right{opacity:1;box-shadow:0 0 0 4px #fff inset}
+.yearbig{font-size:clamp(64px,8vw,150px);font-weight:700;color:var(--gold);line-height:1;font-variant-numeric:tabular-nums}
+.qsong{font-size:clamp(26px,3.4vw,54px);font-weight:700;line-height:1.08;text-wrap:balance}
+.qsong small{display:block;font-size:.55em;color:var(--mute);font-weight:500;margin-top:.2em}
+.close3{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px;font-size:19px}
+.close3 b{color:var(--gold)}
+.score{display:grid;gap:8px;margin-top:6px}
+.team{display:flex;align-items:center;gap:8px;background:#0b3227;border-radius:14px;padding:8px 10px}
+.team .nm{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.team .pt{font-size:28px;font-weight:700;color:var(--gold);min-width:2.2em;text-align:right;font-variant-numeric:tabular-nums}
+.team button{min-height:40px;padding:6px 12px}
+.team .rk{width:1.6em;color:var(--mute);font-weight:600;text-align:right}
+.lobby{display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:clamp(18px,3vw,44px);align-items:center}
+@media(max-width:700px){.lobby{grid-template-columns:minmax(0,1fr)}}
+.qr{background:#fff;border-radius:18px;padding:14px;aspect-ratio:1;display:grid;place-items:center}
+.qr svg{width:100%;height:100%}
+.code{font-size:clamp(48px,7vw,110px);font-weight:700;letter-spacing:.12em;color:var(--gold);line-height:1}
+.pchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.pchip{background:#0b3227;border-radius:99px;padding:6px 14px;font-weight:600}
+.podium{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}
+.podium li{display:flex;gap:14px;align-items:baseline;font-size:clamp(22px,2.6vw,38px);font-weight:600}
+.podium li b{color:var(--gold);min-width:1.6em}
+.podium li span.p{margin-left:auto;font-variant-numeric:tabular-nums}
+.podium li:first-child{font-size:clamp(30px,3.6vw,56px)}
+.qmodal fieldset{background:#0b3227}
+.teamnames{display:grid;gap:8px}
+/* Telefoon */
+#phone{display:none}
+body.phone{background:var(--pine)}
+body.phone>*:not(#phone){display:none!important}
+body.phone #phone{display:flex;flex-direction:column;gap:16px;max-width:520px;margin:0 auto;padding:22px 16px 40px;min-height:100vh}
+#phone h2{font-size:28px;margin:0;color:var(--gold)}
+#phone .big{font-size:22px;font-weight:600}
+#phone input{width:100%;font-size:22px;padding:14px}
+#phone .pb{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#phone .opt{min-height:120px;font-size:18px;flex-direction:column;align-items:flex-start;justify-content:space-between}
+#phone .opt .sh{width:34px;height:34px}
+#phone .yr{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center}
+#phone .yr input{text-align:center;font-size:44px;font-weight:700;padding:10px}
+#phone .yr button{font-size:22px;min-width:64px}
+#phone .res{font-size:44px;font-weight:700;line-height:1.05}
+#phone .card2{background:var(--pine2);border-radius:18px;padding:18px}
+
+/* Kaarten / nummers */
+.cols{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+fieldset{border:0;background:var(--pine2);border-radius:20px;padding:18px 20px;margin:0 0 18px}
+legend{font-weight:700;color:var(--gold);padding:0;float:left;width:100%;margin-bottom:8px;font-size:19px}
+fieldset>*{clear:both}label{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,170px);gap:10px;align-items:center;margin:10px 0}
+label.full{grid-template-columns:minmax(0,1fr)}
+.est{overflow-x:auto;background:#0b3227;border-radius:14px;padding:12px 14px;margin:6px 0 10px}.est table{width:100%;border-collapse:collapse;font-size:15px}.est td,.est th{padding:5px 6px;text-align:left;border-bottom:1px solid #22604d}.est th{color:var(--mute);font-weight:500}.est td.r,.est th.r{text-align:right;white-space:nowrap}.est td:last-child{white-space:nowrap}.est tr.sel td{color:var(--gold);font-weight:600}.stats{background:var(--pine2);border-radius:16px;padding:14px 18px;margin-bottom:16px}
+.preview{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+textarea{width:100%;min-height:52vh;font-size:15px;line-height:1.5}
+table.t{width:100%;border-collapse:collapse;font-size:15px}
+table.t td{padding:5px 6px;border-bottom:1px solid #2a5c4c;vertical-align:middle}
+table.t img{width:34px;height:34px;border-radius:5px;display:block}
+.ok{color:#8fe3a8}.bad{color:#ff9a8f}
+
+/* Bingokaart (scherm + print) */
+.card{background:#fff;color:#111;border-radius:12px;padding:14px;font-family:Fredoka,system-ui,sans-serif}
+.card h4{margin:0 0 8px;display:flex;justify-content:space-between;align-items:baseline;font-size:20px}
+.card h4 span{font-size:14px;font-weight:500}
+.grid{display:grid;border:2px solid #111;border-radius:6px;overflow:hidden}
+.cell{border:1px solid #111;aspect-ratio:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:4px;overflow:hidden;hyphens:auto;overflow-wrap:anywhere}
+.cell b{font-size:13px;line-height:1.15}.cell small{font-size:10px;color:#555;margin-top:3px;line-height:1.1}
+.s5 .cell b{font-size:11px}.s5 .cell small{font-size:9px}
+.cell.free{background:#eee;font-weight:700}
+.cell.hit{background:#ffe08a}
+.card .foot{font-size:11px;color:#666;margin-top:6px;text-align:right}
+
+/* Modal */
+.modal{position:fixed;inset:0;background:#0009;display:none;place-items:center;padding:16px;z-index:9}
+.modal.on{display:grid}
+.modal .cell{aspect-ratio:auto;min-height:68px}
+.modal>div{background:var(--pine2);border-radius:22px;padding:22px;width:min(560px,100%);max-height:92vh;overflow:auto}
+
+/* Print: vaste maten in mm, twee kaarten per A4 (elk precies een halve A4) */
+#print{position:absolute;left:-99999px;top:0;background:#fff;color:#111;font-family:Fredoka,system-ui,sans-serif}
+#print .page{width:210mm;height:297mm;overflow:hidden;display:grid;grid-template-rows:148.5mm 148.5mm;break-after:page;page-break-after:always}
+#print .page:last-child{break-after:auto;page-break-after:auto}
+#print .pcard{height:148.5mm;padding:9mm 10mm 6mm;display:flex;flex-direction:column;align-items:center;overflow:hidden}
+#print .pcard+.pcard{border-top:0.3mm dashed #888}
+#print .pcard h4{width:160mm;display:flex;justify-content:space-between;align-items:baseline;margin:0 0 3mm;font-size:16pt;line-height:1.1}
+#print .pcard h4 span{font-size:11pt;font-weight:500}
+#print .pgrid{width:160mm;height:112mm;display:grid;border:0.6mm solid #111}
+#print .pcell{border:0.25mm solid #111;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:1.5mm;overflow:hidden;overflow-wrap:normal;word-break:normal;hyphens:manual}
+#print .pcell b{line-height:1.12}#print .pcell small{color:#555;margin-top:0.8mm;line-height:1.1}
+#print .pcell.free{background:#eee;font-weight:700;font-size:14pt}
+#print .pfoot{width:160mm;text-align:right;font-size:8pt;color:#666;margin-top:1.5mm}
+@media print{
+  @page{size:A4 portrait;margin:0}
+  html,body{background:#fff!important;margin:0}
+  body>*:not(#print){display:none!important}
+  #print{position:static}
+}
+</style>
+</head>
+<body>
+<nav>
+  <h1 id="appTitle">Kerstmuziek-bingo</h1>
+  <button data-tab="spelen" class="on">Bingo</button>
+  <button data-tab="kaarten">Kaarten &amp; instellingen</button>
+  <button data-tab="quiz">Quiz</button>
+  <button data-tab="nummers">Nummers</button>
+  <span class="sp"></span>
+  <button id="fsBtn" title="Volledig scherm">Volledig scherm</button>
+</nav>
+
+<section class="tab on" id="spelen">
+  <div class="board">
+    <div>
+      <div class="stage" id="stage">
+        <div class="art" id="art">
+          <svg class="disc" viewBox="0 0 200 200" aria-hidden="true">
+            <circle cx="100" cy="100" r="98" fill="#111"/>
+            <g fill="none" stroke="#2a2a2a" stroke-width="1.2"><circle cx="100" cy="100" r="88"/><circle cx="100" cy="100" r="78"/><circle cx="100" cy="100" r="68"/><circle cx="100" cy="100" r="58"/><circle cx="100" cy="100" r="48"/></g>
+            <path d="M40 60 A70 70 0 0 1 90 32" stroke="#444" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <circle cx="100" cy="100" r="34" fill="#d23a2f"/>
+            <path d="M100 76 l6 13 14 2 -10 10 2 14 -12 -7 -12 7 2 -14 -10 -10 14 -2z" fill="#e8b33f"/>
+            <circle cx="100" cy="100" r="4" fill="#111"/>
+          </svg>
+          <img id="cover" alt="" hidden>
+        </div>
+        <div>
+          <div id="round" class="chip" hidden></div>
+          <div class="num" id="num">Druk op ‘Volgende nummer’ om te beginnen</div>
+          <div class="title" id="tTitle"></div>
+          <div class="artist" id="tArtist"></div>
+          <div class="bar"><i id="prog"></i></div>
+          <div class="ctrl">
+            <button class="primary" id="nextBtn">Volgende nummer</button>
+            <button id="coverBtn">Toon hoes</button>
+            <button id="titleBtn">Toon titel</button>
+            <button id="pauseBtn">Pauze</button>
+            <button id="replayBtn">Herhaal</button>
+          </div>
+          <div class="status muted" id="status"></div>
+        </div>
+      </div>
+    </div>
+    <aside class="side">
+      <div id="bingoAlert" class="alert" hidden><span id="alertText">Er kan nu een bingo in de klas zijn!</span><button id="toRound2" class="gold" style="margin-top:8px;width:100%" hidden>Door naar ronde 2: volle kaart</button></div>
+      <div class="ctrl" style="margin:0 0 14px">
+        <button class="gold" id="checkBtn">Controleer kaart</button>
+        <button id="newBtn">Nieuw spel</button>
+      </div>
+      <h3>Gespeeld <span class="muted" id="playedCount"></span></h3>
+      <ul class="played" id="played"></ul>
+      <p class="muted" id="gameInfo"></p>
+      <p class="muted">Toetsen: <kbd>spatie</kbd> volgende · <kbd>H</kbd> hoes · <kbd>T</kbd> titel · <kbd>P</kbd> pauze · <kbd>R</kbd> herhaal</p>
+    </aside>
+  </div>
+</section>
+
+<section class="tab" id="kaarten">
+  <div class="cols">
+    <div>
+      <fieldset>
+        <legend>Bingokaarten</legend>
+        <label>Titel op de kaart <input id="sTitle"></label>
+        <label>Kaartformaat <select id="sSize"><option value="3">3 × 3</option><option value="4">4 × 4</option><option value="5">5 × 5</option></select></label>
+        <label>Aantal kaarten <input id="sCount" type="number" min="1" max="60"></label>
+        <label>Spelcode <input id="sCode" maxlength="12"></label>
+        <label>Vrij vak in het midden <select id="sFree"><option value="0">Nee</option><option value="1">Ja (alleen 3×3 en 5×5)</option></select></label>
+      </fieldset>
+      <fieldset>
+        <legend>Wanneer valt de eerste bingo?</legend>
+        <label>Bingo is <select id="sRule"><option value="rij">1 volle rij (ook schuin)</option><option value="2rij">2 volle rijen</option><option value="vol">Volle kaart</option><option value="rijvol">Eerst 1 rij, daarna volle kaart</option></select></label>
+        <label>Speelduur <select id="sLen"><option value="0.4">Kort (≈ 40% van de nummers)</option><option value="0.55">Normaal (≈ 55%)</option><option value="0.7">Lang (≈ 70%)</option><option value="0.85">Heel lang (≈ 85%)</option></select></label>
+        <label id="len2Row">Volle kaart valt rond <select id="sLen2"><option value="0.75">75% van de nummers</option><option value="0.85">85% van de nummers</option><option value="0.95">Bijna aan het eind (95%)</option></select></label>
+        <div id="estimate" class="est"></div>
+        <p class="muted">De app kiest bij elk nieuw spel een volgorde waarbij de eerste bingo zo dicht mogelijk bij dit moment valt, en bij voorkeur bij één kaart tegelijk.</p>
+      </fieldset>
+      <fieldset>
+        <legend>Bordscherm</legend>
+        <label>Fragmentlengte <select id="sSecs"><option value="15">15 seconden</option><option value="20">20 seconden</option><option value="30">30 seconden (heel fragment)</option></select></label>
+        <label>Tijdens het afspelen <select id="sReveal"><option value="knop">Niets tonen, onthullen met knoppen</option><option value="hoes">Hoes direct, titel met knop</option><option value="alles">Alles direct tonen</option></select></label>
+        <label>Melden als er bingo kan zijn <select id="sAlert"><option value="1">Ja</option><option value="0">Nee</option></select></label>
+      </fieldset>
+    </div>
+    <div>
+      <div class="stats" id="stats"></div>
+      <div class="ctrl" style="margin:0 0 18px"><button class="primary" id="printBtn">Print alle kaarten</button></div>
+      <p class="muted">Twee kaarten per A4. Pas na het printen niets meer aan aan de kaartinstellingen of de nummerlijst: de controlecode onderaan elke kaart moet blijven kloppen.</p>
+      <div class="preview" id="preview"></div>
+    </div>
+  </div>
+</section>
+
+<section class="tab" id="nummers">
+  <div class="cols">
+    <div>
+      <div class="ctrl" style="margin:0 0 14px" id="presetBar"><span>Lijst:</span><button data-preset="kerst">Kerstmuziek</button><button data-preset="hits">Hitlijst</button><button data-preset="mix">Mix: kerst + hits</button><button data-preset="top2000">Top 2000 (top 100)</button></div>
+      <p class="muted" id="presetNote" hidden></p>
+      <p class="muted" style="margin-top:0">Eén nummer per regel: <b>Artiest - Titel</b>. Regels met # zijn kopjes. Een jaartal voor <i>Raad het jaar</i> zet je erachter: <b>Artiest - Titel [1975]</b>. Vindt de app een verkeerde versie? Zet er dan een eigen zoekterm achter: <b>Artiest - Titel | zoekterm</b>.</p>
+      <textarea id="list" spellcheck="false"></textarea>
+      <div class="ctrl"><button class="gold" id="saveList">Opslaan</button><button id="resetList">Standaardlijst terugzetten</button><span class="muted" id="dirty" hidden>Niet opgeslagen wijzigingen</span></div>
+    </div>
+    <div>
+      <fieldset id="fetchBox">
+        <legend>Hits online ophalen</legend>
+        <p class="muted" style="margin:0 0 6px">Vult de <b>Hitlijst</b> met de nummer 1-hits uit de Top 40 van dat jaar (Wikipedia), aangevuld met wat nu populair is in iTunes en in dat jaar uitkwam. Kerstnummers worden eruit gefilterd. Daarna kun je de lijst nalopen en opslaan.</p>
+        <label>Jaar <input id="fYear" type="number" min="2000" max="2100"></label>
+        <label>Aantal nummers <select id="fCount"><option>20</option><option selected>30</option><option>40</option></select></label>
+        <div class="ctrl"><button class="gold" id="fetchBtn">Hits ophalen</button></div>
+        <p class="status" id="fetchStatus" aria-live="polite"></p>
+      </fieldset>
+      <div class="ctrl" style="margin-top:0"><button class="primary" id="testBtn">Test alle nummers</button></div>
+      <p class="muted">Zoekt elk nummer op bij iTunes (± 3 seconden per nummer, om de limiet van Apple te ontzien). Gevonden nummers worden onthouden, zodat het spel daarna direct start.</p>
+      <table class="t" id="testTable"></table>
+    </div>
+  </div>
+</section>
+
+<section class="tab" id="quiz">
+  <div class="qtop">
+    <div class="seg" id="qModeSeg" role="group" aria-label="Spelvorm">
+      <button data-m="quiz">Muziekquiz</button><button data-m="intro">Intro-quiz</button><button data-m="jaar">Raad het jaar</button>
+    </div>
+    <span class="muted" id="qInfo"></span>
+    <span class="sp"></span>
+    <button id="qSetBtn">Quiz-instellingen</button>
+  </div>
+  <div class="board">
+    <div>
+      <div class="stage" id="qStage">
+        <div class="art" id="qArt"><img id="qCover" alt="" hidden></div>
+        <div id="qMain"></div>
+      </div>
+    </div>
+    <aside class="side" id="qSide"></aside>
+  </div>
+</section>
+
+<div class="modal qmodal" id="qModal"><div role="dialog" aria-modal="true" aria-labelledby="qmTitle">
+  <h3 style="margin-top:0" id="qmTitle">Quiz-instellingen</h3>
+  <fieldset>
+    <legend>Spel</legend>
+    <label>Aantal vragen <select id="qRounds"><option>10</option><option>15</option><option>20</option><option>30</option></select></label>
+    <label>Fragmentlengte <select id="qSecs"><option value="15">15 seconden</option><option value="20">20 seconden</option><option value="30">30 seconden</option></select></label>
+    <label>Wie antwoordt? <select id="qPlayers"><option value="teams">Teams, jij geeft de punten</option><option value="phones">Leerlingen op hun telefoon</option></select></label>
+  </fieldset>
+  <fieldset id="qTeamsBox">
+    <legend>Teams</legend>
+    <label>Aantal teams <select id="qNTeams"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+    <div class="teamnames" id="qTeamNames"></div>
+  </fieldset>
+  <fieldset id="qPhonesBox">
+    <legend>Telefoons (live)</legend>
+    <p class="muted" style="margin:0">Nodig: de app online (bijv. Vercel) en een gratis Supabase-project. Gebruik de <b>publishable</b>- of <b>anon</b>-key, nooit de secret key.</p>
+    <label class="full">Online adres van de app <input id="qBase" placeholder="https://jouw-app.vercel.app"></label>
+    <label class="full">Supabase Project URL <input id="qSbUrl" placeholder="https://xxxx.supabase.co"></label>
+    <label class="full">Supabase publishable/anon key <input id="qSbKey" placeholder="sb_publishable_…"></label>
+  </fieldset>
+  <div class="ctrl"><button class="gold" id="qSetSave">Opslaan</button><button id="qSetClose">Sluiten</button></div>
+</div></div>
+
+<div id="phone"></div>
+
+<div class="modal" id="modal"><div role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <h3 style="margin-top:0" id="mTitle">Kaart controleren</h3>
+  <div class="ctrl" style="margin-top:0"><input id="cardNo" type="number" min="1" placeholder="Kaartnummer" aria-label="Kaartnummer" style="width:160px"><button class="gold" id="doCheck">Controleer</button><button id="closeModal">Sluiten</button></div>
+  <div id="checkOut" style="margin-top:16px"></div>
+</div></div>
+
+<div id="print"></div>
+
+<script>
+{
+/* ---------- standaardlijst ---------- */
+const DEFAULT_LIST = `# Klassiekers
+Mariah Carey - All I Want for Christmas Is You
+Wham! - Last Christmas
+Chris Rea - Driving Home for Christmas
+Brenda Lee - Rockin' Around the Christmas Tree
+Bobby Helms - Jingle Bell Rock
+José Feliciano - Feliz Navidad
+Andy Williams - It's the Most Wonderful Time of the Year
+Michael Bublé - It's Beginning to Look a Lot Like Christmas
+The Pogues - Fairytale of New York
+Band Aid - Do They Know It's Christmas?
+Shakin' Stevens - Merry Christmas Everyone
+Paul McCartney - Wonderful Christmastime
+Bing Crosby - White Christmas
+Dean Martin - Let It Snow! Let It Snow! Let It Snow!
+The Jackson 5 - Santa Claus Is Coming to Town
+The Ronettes - Sleigh Ride
+# Recente kersthits
+Ariana Grande - Santa Tell Me
+Sia - Snowman
+Sia - Santa's Coming for Us
+Justin Bieber - Mistletoe
+Kelly Clarkson - Underneath the Tree
+Taylor Swift - Christmas Tree Farm
+Ed Sheeran & Elton John - Merry Christmas
+Sabrina Carpenter - A Nonsense Christmas
+Sabrina Carpenter - Santa Doesn't Know You Like I Do
+Ava Max - Christmas Without You
+Jonas Brothers - Like It's Christmas
+Coldplay - Christmas Lights
+Gwen Stefani - You Make It Feel Like Christmas
+Leona Lewis - One More Sleep
+Mariah Carey - Oh Santa!
+Justin Bieber - Santa Claus Is Coming to Town
+Sia - Candy Cane Lane
+Pentatonix - Little Drummer Boy
+Shawn Mendes & Camila Cabello - The Christmas Song
+Meghan Trainor - I'll Be Home
+Twenty One Pilots - Christmas Saves the Year
+Michael Bublé - Holly Jolly Christmas
+Kelly Clarkson - Christmas Isn't Canceled (Just You)
+# Nederlandstalig
+Marco Borsato - Kerstmis
+Jan Smit - Kerst Voor Iedereen
+Mart Hoogkamer - Kerstfeest Met Elkaar
+Yves Berendse - Zou Niet Willen Dat Ik Kerst Mis
+Nielson - Kerstcadeau
+Emma Heesters & Snelle - Kerst Zonder Jou
+André Hazes - Eenzame Kerst
+André Hazes - Met Kerst Ben Ik Alleen
+André Hazes Jr. - Deze Kerst Ben Ik Bij Jou
+Guus Meeuwis - Vrolijk Kerstfeest Allemaal
+Youp van 't Hek - Flappie`;
+
+/* ---------- opslag ---------- */
+const LS={get(k,d){try{const v=localStorage.getItem('kb:'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('kb:'+k,JSON.stringify(v))}catch(e){}}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const HITS_2026 = `# Hits van 2026
+Bruno Mars - I Just Might
+Olivia Dean - Man I Need
+Robert van Hemert & Donnie - Moët Dat Nou
+Justen de Wildt - Cheerio
+Frsh, KM & LA$$A - Bare Minimum (Starboy)
+ANOTR & 54 Ultra - Talk To You
+Zara Larsson - Lush Life
+Sam Fender & Olivia Dean - Rein Me In
+Shakira & Burna Boy - Dai Dai
+The Bausa - Magnetic
+Taylor Swift - The Fate of Ophelia
+Alex Warren - Fever Dream
+Suzan & Freek - Pijnstiller
+DJ Goja - Mi Chico
+Jamie Miller - Babydoll
+Isabèl Usher & Kraantje Pappie - Spijt Komt Later
+Tate McRae - Housewife
+Qlas, Antoon & Boef - 100 Tranen
+Robert van Hemert - Zandloopster
+Rutger van Barneveld - Zwoele Zomernachten`;
+const TOP2000 = `# Top 2000 van 2026, posities 1-100 (jaartal tussen [ ])
+Queen - Bohemian Rhapsody [1975]
+Billy Joel - Piano Man [1973]
+Eagles - Hotel California [1977]
+Coldplay - Fix You [2005]
+Pearl Jam - Black [1991]
+Boudewijn de Groot - Avond [1997]
+Danny Vera - Roller Coaster [2019]
+Led Zeppelin - Stairway To Heaven [1971]
+Pink Floyd - Wish You Were Here [1975]
+Dolly Parton - Jolene [1973]
+Dire Straits - Brothers In Arms [1985]
+Dire Straits - Sultans Of Swing [1978]
+Prince & The Revolution - Purple Rain [1984]
+Metallica - Nothing Else Matters [1992]
+Guns N' Roses - November Rain [1992]
+Pink Floyd - Comfortably Numb [1979]
+Dire Straits - Telegraph Road [1982]
+DI-RECT - Soldier On [2014]
+Queen - Love Of My Life [1975]
+Golden Earring - Radar Love [1973]
+The Cure - A Forest [1980]
+Fleetwood Mac - The Chain [1977]
+Racoon - Oceaan [2008]
+Deep Purple - Child In Time [1970]
+Pink Floyd - Shine On You Crazy Diamond [1975]
+Toto - Africa [1982]
+The Beach Boys - God Only Knows [1966]
+David Bowie - Heroes [1977]
+Fleetwood Mac - Go Your Own Way [1977]
+Metallica - One [1989]
+Disturbed - The Sound Of Silence [2015]
+Nirvana - Smells Like Teen Spirit [1991]
+Phil Collins - In The Air Tonight [1981]
+Radiohead - Creep [1992]
+Linkin Park - In The End [2001]
+Klein Orkest - Over De Muur [1984]
+Metallica - Master Of Puppets [1986]
+Nothing But Thieves - Impossible [2018]
+AC/DC - Thunderstruck [1990]
+Queen - Innuendo [1991]
+Metallica - Enter Sandman [1991]
+Michael Kiwanuka - Cold Little Heart [2016]
+The Killers - Mr. Brightside [2004]
+Bruce Springsteen - The River [1980]
+Coldplay - Viva La Vida [2008]
+Wim Sonneveld - Het Dorp [1974]
+Coldplay - Yellow [2000]
+Meat Loaf - Paradise By The Dashboard Light [1977]
+ABBA - Dancing Queen [1976]
+Rage Against The Machine - Killing In The Name [1992]
+The Cranberries - Zombie [1994]
+Queen - Who Wants To Live Forever [1986]
+Pearl Jam - Just Breathe [2009]
+The Goo Goo Dolls - Iris [1998]
+Guns N' Roses - Sweet Child O' Mine [1987]
+Youp van 't Hek - Flappie [1978]
+Eminem - Lose Yourself [2002]
+Supertramp - School [1974]
+Supertramp - Fool's Overture [1977]
+Amy Winehouse - Back To Black [2007]
+Simon & Garfunkel - The Sound Of Silence [1965]
+The Alan Parsons Project - Old And Wise [1982]
+Lady Gaga & Bradley Cooper - Shallow [2018]
+U2 - Sunday Bloody Sunday [1983]
+Stef Bos - Papa [1991]
+John Lennon - Imagine [1971]
+U2 - With Or Without You [1987]
+Depeche Mode - Enjoy The Silence [1990]
+Johnny Cash - Hurt [2002]
+Tom Odell - Another Love [2012]
+Kenny Rogers & Dolly Parton - Islands In The Stream [1983]
+Queen - The Show Must Go On [1991]
+Acda en De Munnik - Het Regent Zonnestralen [1998]
+Muse - Uprising [2009]
+Volbeat - Lola Montez [2013]
+Journey - Don't Stop Believin' [1981]
+Kate Bush - Running Up That Hill [1985]
+Michael Jackson - Billie Jean [1983]
+Oasis - Don't Look Back In Anger [1996]
+The Verve - Bitter Sweet Symphony [1997]
+Paolo Nutini - Iron Sky [2014]
+Fleetwood Mac - Landslide [1975]
+Kate Bush - Wuthering Heights [1978]
+Robbie Williams - Angels [1997]
+George Michael & Queen - Somebody To Love (Live) [1993] | george michael queen somebody to love five live
+Guus Meeuwis - Brabant [1995]
+Dire Straits - Money For Nothing [1985]
+Electric Light Orchestra - Mr. Blue Sky [1978]
+Queen - Somebody To Love [1976]
+Sam Fender & Olivia Dean - Rein Me In [2025]
+Muse - Knights Of Cydonia [2006]
+The Beatles - Blackbird [1968]
+Simple Minds - Belfast Child [1989]
+Simon & Garfunkel - Bridge Over Troubled Water [1970]
+Pearl Jam - Alive [1991]
+Creedence Clearwater Revival - Have You Ever Seen The Rain [1971]
+Harry Styles - Sign Of The Times [2017]
+Oasis - Wonderwall [1995]
+Queen - Don't Stop Me Now [1979]
+Rammstein - Deutschland [2019]`;
+const PRESETS={kerst:{name:'Kerstmuziek',list:DEFAULT_LIST,title:'Kerstmuziek-bingo',code:'KERST'},hits:{name:'Hits van 2026',list:HITS_2026,title:'Hits van 2026-bingo',code:'HITS',size:3},
+  mix:{name:'Mix',get list(){const k=LS.get('list:kerst',null)??LS.get('list',null)??DEFAULT_LIST,hh=LS.get('list:hits',null)??HITS_2026;return k.trim()+'\n'+hh.trim()},title:'Kerst & hits-bingo',code:'MIX'},
+  top2000:{name:'Top 2000',list:TOP2000,title:'Top 2000-bingo',code:'T2000'}};
+const DEF={preset:'kerst',title:'Kerstmuziek-bingo',size:4,count:30,code:'KERST',free:0,rule:'rij',len:0.55,len2:0.85,secs:30,reveal:'knop',alert:1};
+let set=Object.assign({},DEF,LS.get('set',{}));
+let listText=LS.get('list:'+set.preset,null)??(set.preset==='kerst'?LS.get('list',null):null)??PRESETS[set.preset].list;
+let songs=[],listHash='',cards=[],cardErr='';
+
+/* ---------- hulpfuncties ---------- */
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){let a=hashStr(seed);return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(arr,r){for(let i=arr.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr}
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\(.*?\)|\[.*?\]/g,' ').replace(/[^a-z0-9]+/g,' ').trim();
+const freeOn=()=>set.free==1&&set.size%2===1;
+
+function parseSongs(){
+  songs=[];
+  for(const raw of listText.split('\n')){
+    const line=raw.trim(); if(!line||line.startsWith('#'))continue;
+    let [main,term]=line.split('|').map(s=>s.trim());
+    let year=null;const ym=main.match(/\s*\[(\d{4})\]\s*$/);if(ym){year=+ym[1];main=main.slice(0,ym.index).trim()}
+    const i=main.indexOf(' - ');
+    const artist=i>0?main.slice(0,i).trim():'';
+    const title=i>0?main.slice(i+3).trim():main;
+    songs.push({artist,title,year,term:term||(artist+' '+title)});
+  }
+  listHash=(hashStr(songs.map(s=>s.artist+'|'+s.title).join('\n'))%46656).toString(36).padStart(3,'0');
+}
+
+function lines(sz){const L=[];for(let r=0;r<sz;r++){L.push([...Array(sz)].map((_,c)=>r*sz+c))}for(let c=0;c<sz;c++){L.push([...Array(sz)].map((_,r)=>r*sz+c))}L.push([...Array(sz)].map((_,i)=>i*sz+i));L.push([...Array(sz)].map((_,i)=>i*sz+(sz-1-i)));return L}
+
+/* ---------- kaarten: gelijk verdeeld, weinig overlap ---------- */
+function buildCards(){
+  cards=[];cardErr='';
+  const N=songs.length,sz=+set.size,need=sz*sz-(freeOn()?1:0);
+  if(N<need){cardErr=`Je hebt minstens ${need} nummers nodig voor een ${sz}×${sz}-kaart (nu ${N}).`;return null}
+  const r=rng([set.code,sz,set.count,listHash,freeOn()?1:0].join('|'));
+  const use=new Array(N).fill(0),sets=[];let maxOv=0;
+  for(let c=0;c<set.count;c++){
+    let best=null,bs=Infinity,bo=0;
+    for(let a=0;a<30;a++){
+      const pick=[...Array(N).keys()].map(i=>[use[i]+r()*1.6,i]).sort((x,y)=>x[0]-y[0]).slice(0,need).map(x=>x[1]);
+      let mo=0;for(const o of sets){let k=0;for(const x of pick)if(o.has(x))k++;if(k>mo)mo=k}
+      const sc=mo*10+pick.reduce((s,x)=>s+use[x],0)/need;
+      if(sc<bs){bs=sc;best=pick;bo=mo}
+    }
+    best.forEach(x=>use[x]++);sets.push(new Set(best));maxOv=Math.max(maxOv,bo);
+    const cells=shuffle([...best],r);if(freeOn())cells.splice((sz*sz-1)/2,0,-1);
+    cards.push(cells);
+  }
+  return {use,maxOv,need};
+}
+
+/* ---------- volgorde: eerste bingo rond het gekozen moment ---------- */
+function cardWinStep(card,pos,L,rule){
+  if(rule==='vol'){let m=-1;for(const x of card)if(x>=0&&pos[x]>m)m=pos[x];return m}
+  const done=L.map(l=>{let m=-1;for(const i of l){const x=card[i];if(x>=0&&pos[x]>m)m=pos[x]}return m}).sort((a,b)=>a-b);
+  return rule==='2rij'?done[1]:done[0];
+}
+function evalSeq(seq,rule){
+  const pos=new Array(songs.length);seq.forEach((s,i)=>pos[s]=i);
+  const L=lines(+set.size);
+  const one=r=>{let first=Infinity,winners=0;for(const c of cards){const w=cardWinStep(c,pos,L,r);if(w<first){first=w;winners=1}else if(w===first)winners++}return {first:first+1,winners}};
+  if(rule!=='rijvol')return one(rule);
+  const a=one('rij'),b=one('vol');return {first:a.first,winners:a.winners,first2:b.first,winners2:b.winners};
+}
+function score(e,T,T2){let s=Math.abs(e.first-T)*10+(e.winners-1)*15;if(T2)s+=Math.abs(e.first2-T2)*10+(e.winners2-1)*15;return s}
+function planSequence(len=set.len,rule=set.rule,scale=1){
+  const N=songs.length,T=Math.max(1,Math.round(N*len)),T2=rule==='rijvol'?Math.max(T+1,Math.round(N*set.len2)):0;
+  let best=null,bsc=Infinity,info=null;
+  for(let it=0;it<4000*scale;it++){
+    const seq=shuffle([...Array(N).keys()],Math.random);
+    const e=evalSeq(seq,rule);const sc=score(e,T,T2);
+    if(sc<bsc){bsc=sc;best=seq;info=e}
+    if(sc===0)break;
+  }
+  // verfijnen: wissel steeds twee nummers van plek en houd het als het niet slechter wordt
+  for(let it=0;it<6000*scale&&bsc>0;it++){
+    const a=Math.floor(Math.random()*N),b=Math.floor(Math.random()*N);if(a===b)continue;
+    [best[a],best[b]]=[best[b],best[a]];
+    const e=evalSeq(best,rule);const sc=score(e,T,T2);
+    if(sc<=bsc){bsc=sc;info=e}else{[best[a],best[b]]=[best[b],best[a]]}
+  }
+  return Object.assign({seq:best,target:T,target2:T2},info);
+}
+
+/* ---------- spelstatus ---------- */
+const sig=()=>[set.code,set.size,set.count,listHash,freeOn()?1:0,set.rule,set.len,set.rule==='rijvol'?set.len2:''].join('|');
+let game=LS.get('game',null);
+let cur={idx:null,res:null,cover:false,title:false};
+const cache=LS.get('itunes',{});
+
+function newGame(){
+  if(cardErr||!cards.length){status(cardErr||'Geen kaarten.');return}
+  const p=planSequence();
+  game={sig:sig(),seq:p.seq,pos:-1,first:p.first,winners:p.winners,first2:p.first2||0,phase:1,revealed:[]};
+  LS.set('game',game);stopAudio();cur={idx:null,res:null,cover:false,title:false};
+  renderBoard();status(set.rule==='rijvol'?`Nieuw spel klaar. Rij-bingo rond nummer ${p.first}, volle kaart rond nummer ${p.first2} van ${songs.length}.`:`Nieuw spel klaar. De eerste bingo valt rond nummer ${p.first} van ${songs.length}.`);
+  prefetch(0);
+}
+
+/* ---------- iTunes ---------- */
+function jsonp(url){return new Promise((res,rej)=>{
+  const cb='kbcb'+Date.now()+Math.floor(Math.random()*1e6),s=document.createElement('script');
+  const t=setTimeout(()=>{clean();rej(new Error('timeout'))},9000);
+  function clean(){clearTimeout(t);try{delete window[cb]}catch(e){window[cb]=undefined}s.remove()}
+  window[cb]=d=>{clean();res(d)};s.onerror=()=>{clean();rej(new Error('net'))};
+  s.src=url+'&callback='+cb;document.head.appendChild(s);
+})}
+function pick(results,song){
+  const na=norm(song.artist).split(' ')[0]||'',nt=norm(song.title);let best=null,bs=-99;
+  for(const r of results){
+    if(!r.previewUrl)continue;
+    const ra=norm(r.artistName),rt=norm(r.trackName),rc=norm(r.collectionName||'');
+    let s=0;if(na&&ra.includes(na))s+=3;if(rt===nt)s+=4;else if(rt.includes(nt)||nt.includes(rt))s+=2;
+    if(/karaoke|instrumental|tribute|cover|lullaby|8 bit|made famous|in the style/.test(ra+' '+rt+' '+rc))s-=5;
+    if(/live|remix|acoustic/.test(rt))s-=1;
+    if(s>bs){bs=s;best=r}
+  }
+  return bs>=3?best:null;
+}
+async function lookup(i){
+  const song=songs[i],key=norm(song.term);
+  if(cache[key]&&cache[key].y!==undefined)return cache[key];
+  for(const cc of ['NL','US']){
+    const d=await jsonp(`https://itunes.apple.com/search?media=music&entity=song&limit=15&country=${cc}&term=${encodeURIComponent(song.term)}`);
+    const r=pick(d.results||[],song);
+    if(r){const v={u:r.previewUrl,a:(r.artworkUrl100||'').replace('100x100bb','600x600bb'),t:r.trackName,ar:r.artistName,l:r.trackViewUrl,y:(r.releaseDate||'').slice(0,4)};cache[key]=v;LS.set('itunes',cache);return v}
+  }
+  return null;
+}
+function prefetch(p){if(game&&game.seq[p]!=null)lookup(game.seq[p]).catch(()=>{})}
+
+/* ---------- audio ---------- */
+const audio=new Audio();audio.preload='auto';let fadeT=null,rafId=null;
+function stopAudio(){clearInterval(fadeT);audio.pause();cancelAnimationFrame(rafId);$('prog').style.width='0';$('stage').classList.remove('spin')}
+function playCurrent(){
+  if(!cur.res)return;clearInterval(fadeT);
+  audio.src=cur.res.u;audio.currentTime=0;audio.volume=0;
+  audio.play().then(()=>{
+    $('stage').classList.add('spin');$('pauseBtn').textContent='Pauze';
+    let v=0;fadeT=setInterval(()=>{v=Math.min(1,v+0.1);audio.volume=v;if(v>=1)clearInterval(fadeT)},50);
+    tick();
+  }).catch(()=>status('Afspelen geblokkeerd door de browser. Klik nog eens op Herhaal.'));
+}
+function tick(){
+  const secs=+set.secs,t=audio.currentTime;
+  $('prog').style.width=Math.min(100,t/secs*100)+'%';
+  if(t>=secs-1.5&&!audio.paused&&!audio.dataset.fading){audio.dataset.fading=1;clearInterval(fadeT);fadeT=setInterval(()=>{audio.volume=Math.max(0,audio.volume-0.07);if(audio.volume<=0){clearInterval(fadeT);audio.pause();delete audio.dataset.fading;$('stage').classList.remove('spin')}},100)}
+  if(!audio.paused)rafId=requestAnimationFrame(tick);
+}
+audio.addEventListener('play',()=>{delete audio.dataset.fading});
+audio.addEventListener('ended',()=>$('stage').classList.remove('spin'));
+
+/* ---------- bordscherm ---------- */
+function status(t){$('status').textContent=t||''}
+async function next(){
+  if(!game||game.sig!==sig()){newGame();if(!game)return}
+  if(game.pos>=game.seq.length-1){status('Alle nummers zijn gespeeld.');return}
+  if(game.pos>=0&&!game.revealed.includes(game.pos))game.revealed.push(game.pos);
+  game.pos++;LS.set('game',game);stopAudio();
+  const idx=game.seq[game.pos];
+  cur={idx,res:null,cover:set.reveal!=='knop',title:set.reveal==='alles'};
+  renderBoard();status('Nummer zoeken…');$('nextBtn').disabled=true;
+  try{cur.res=await lookup(idx)}catch(e){cur.res=null}
+  $('nextBtn').disabled=false;
+  if(!cur.res){status('Dit nummer is niet gevonden bij iTunes (of er is geen internet). Lees de titel voor of ga door.');cur.title=true;renderBoard();return}
+  status('');renderBoard();playCurrent();prefetch(game.pos+1);
+}
+function pop(el){el.classList.remove('in');void el.offsetWidth;el.classList.add('in')}
+function renderBoard(){
+  const has=game&&game.sig===sig()&&game.pos>=0;
+  const s=has?songs[game.seq[game.pos]]:null;
+  $('num').innerHTML=has?`<span class="big">${game.pos+1}</span><span class="of">van ${game.seq.length}</span>`:'Klaar voor de start?';
+  const c=$('cover'),showCover=has&&cur.cover&&cur.res&&cur.res.a;
+  if(showCover){if(c.hidden||c.dataset.src!==cur.res.a){c.src=cur.res.a;c.dataset.src=cur.res.a;c.hidden=false;pop(c)}}else{c.hidden=true;c.dataset.src=''}
+  const tt=$('tTitle'),ta=$('tArtist'),key=has?game.pos+':'+(cur.title?1:0):'';
+  if(has&&cur.title){tt.textContent=s.title;ta.textContent=s.artist;tt.classList.remove('hidden-t')}
+  else if(has){tt.textContent='? ? ?';tt.classList.add('hidden-t');ta.textContent='Luister goed…'}
+  else{tt.textContent='Pak je kaart en een pen';tt.classList.remove('hidden-t');ta.textContent='Herken het nummer en streep het af.'}
+  if(has&&cur.title&&tt.dataset.k!==key){pop(tt);pop(ta)}tt.dataset.k=key;
+  $('coverBtn').disabled=!has||cur.cover||!cur.res;$('titleBtn').disabled=!has||cur.title;
+  $('pauseBtn').disabled=$('replayBtn').disabled=!has||!cur.res;
+  // gespeeld
+  const ul=$('played');
+  if(has){
+    const items=[];for(let p=game.pos;p>=0;p--){
+      const i=game.seq[p],so=songs[i],shown=p<game.pos||cur.title,r=cache[norm(so.term)];
+      items.push(`<li><b>${p+1}</b>${shown&&r&&r.a?`<img src="${esc(r.a.replace('600x600','100x100'))}" alt="">`:'<span class="ph" aria-hidden="true">?</span>'}<span>${shown?esc(so.title)+'<br><span class="muted">'+esc(so.artist)+'</span>':'<span class="muted">nog geheim</span>'}</span></li>`);
+    }
+    ul.innerHTML=items.join('');$('playedCount').textContent=`(${game.pos+1})`;
+  }else{ul.innerHTML='';$('playedCount').textContent=''}
+  const two=set.rule==='rijvol',ph=game&&game.phase||1;
+  const r=$('round');r.hidden=!(has&&two);if(two)r.textContent=ph===1?'Ronde 1: één volle rij':'Ronde 2: volle kaart';
+  const hitAt=two&&ph===2?game&&game.first2:game&&game.first;
+  $('bingoAlert').hidden=!(has&&(set.alert==1||(two&&ph===1))&&game.pos+1>=hitAt);
+  $('alertText').textContent=two?(ph===1?'Er kan nu een rij-bingo in de klas zijn!':'Er kan nu een volle kaart in de klas zijn!'):'Er kan nu een bingo in de klas zijn!';
+  $('toRound2').hidden=!(two&&ph===1);
+  $('gameInfo').textContent=`Controlecode: ${set.code}·${listHash} · ${set.count} kaarten · ${({rij:'1 rij',['2rij']:'2 rijen',vol:'volle kaart',rijvol:'eerst 1 rij, dan volle kaart'})[set.rule]}`;
+}
+
+/* ---------- controleren ---------- */
+function checkCard(){
+  const n=+$('cardNo').value,out=$('checkOut');
+  if(!game||game.sig!==sig()){out.innerHTML='<p>Er loopt geen spel met deze kaarten.</p>';return}
+  if(!(n>=1&&n<=cards.length)){out.innerHTML=`<p>Kies een kaartnummer van 1 t/m ${cards.length}.</p>`;return}
+  const card=cards[n-1],played=new Set(game.seq.slice(0,game.pos+1)),sz=+set.size;
+  const hit=i=>card[i]<0||played.has(card[i]);
+  const full=lines(sz).filter(l=>l.every(hit)).length,all=card.every((x,i)=>hit(i));
+  const rule=set.rule==='rijvol'?((game.phase||1)===1?'rij':'vol'):set.rule;
+  const need={rij:1,['2rij']:2}[rule];
+  const ok=rule==='vol'?all:full>=need;
+  out.innerHTML=`${ok?`<p class="bingo">BINGO!${[[-150,-60],[140,-70],[-110,50],[170,40],[0,-90],[-200,0],[220,-20],[60,70],[-40,80]].map(([x,y],i)=>`<i style="--x:${x}px;--y:${y}px;animation-delay:${i*25}ms"></i>`).join('')}</p><p class="ok" style="margin:0 0 10px;font-weight:600">Kaart ${n} klopt.</p>`:`<p style="font-size:22px;font-weight:700;margin:0 0 10px" class="bad">Nog geen bingo</p>`}${set.rule==='rijvol'?`<p class="muted" style="margin:0 0 4px">Gecontroleerd op ${rule==='rij'?'één volle rij (ronde 1)':'volle kaart (ronde 2)'}</p>`:''}<p class="muted">${full} volle rij(en)${all?' · volle kaart':''}</p>`+cardHTML(n,card,hit);
+}
+
+/* ---------- kaart-HTML ---------- */
+function cardHTML(n,card,hit){
+  const sz=+set.size;
+  return `<div class="card s${sz}"><h4>${esc(set.title)}<span>Kaart ${n}</span></h4><div class="grid" style="grid-template-columns:repeat(${sz},minmax(0,1fr))">`+
+    card.map((x,i)=>x<0?`<div class="cell free">VRIJ</div>`:`<div class="cell${hit&&hit(i)?' hit':''}"><b>${esc(songs[x].title)}</b><small>${esc(songs[x].artist)}</small></div>`).join('')+
+    `</div><div class="foot">Code ${esc(set.code)}·${listHash}</div></div>`;
+}
+function renderCards(){
+  const st=buildCards();
+  if(!st){$('stats').innerHTML=`<p class="bad">${esc(cardErr)}</p>`;$('preview').innerHTML='';return}
+  const mn=Math.min(...st.use),mx=Math.max(...st.use);
+  $('stats').innerHTML=`<b>${songs.length} nummers · ${cards.length} kaarten van ${set.size}×${set.size}</b><br>
+  Elk nummer staat op ${mn===mx?mn:mn+' tot '+mx} kaarten. Twee kaarten delen hooguit ${st.maxOv} van de ${st.need} nummers.`;
+  renderEstimate();
+  $('preview').innerHTML=cards.slice(0,2).map((c,i)=>cardHTML(i+1,c)).join('');
+}
+/* ---------- schatting eerste bingo ---------- */
+let estT=null;
+function renderEstimate(){
+  const box=$('estimate');if(!cards.length){box.innerHTML='';return}
+  box.innerHTML='<span class="muted">Berekenen…</span>';
+  clearTimeout(estT);
+  estT=setTimeout(()=>{
+    const opts=[['Kort',0.4],['Normaal',0.55],['Lang',0.7],['Heel lang',0.85]];
+    const per=+set.secs+12,two=set.rule==='rijvol',ruleName=two?'1 rij':{rij:'1 rij',['2rij']:'2 rijen',vol:'volle kaart'}[set.rule];
+    let firsts=[],r2='';
+    const rows=opts.map(([n,l])=>{
+      const runs=[0,1,2].map(()=>planSequence(l,set.rule,0.35));
+      const lo=Math.min(...runs.map(r=>r.first)),hi=Math.max(...runs.map(r=>r.first));
+      const one=runs.every(r=>r.winners===1);firsts.push(hi);
+      const rng2=(a,b)=>a===b?a:a+'–'+b,mins=(a,b)=>rng2(Math.round(a*per/60),Math.round(b*per/60));
+      if(two&&l==set.len){const f2=runs.map(r=>r.first2),a=Math.min(...f2),b=Math.max(...f2);r2=`Ronde 2, volle kaart: rond nummer <b>${rng2(a,b)}</b>, ± ${mins(a,b)} min na de start, ${runs.every(r=>r.winners2===1)?'1 winnaar':'soms 2+ winnaars'}.`}
+      const extra='',ok1=one;
+      return `<tr class="${l==set.len?'sel':''}"><td>${n}</td><td class="r">nr. ${rng2(lo,hi)}</td><td class="r">± ${mins(lo,hi)} min</td>${extra}<td>${ok1?'1 winnaar':'soms 2+'}</td></tr>`;
+    }).join('');
+    box.innerHTML=`<table><tr><th>Speelduur</th><th class="r">${two?'Rij-bingo':'Eerste bingo'}</th><th class="r">Tijd</th><th></th></tr>${rows}</table>${r2?`<p style="margin:8px 0 0">${r2}</p>`:''}
+    <p class="muted" style="margin:8px 0 0">Bij ${two?'eerst 1 rij, dan volle kaart':ruleName}, ${cards.length} kaarten en ${songs.length} nummers. Tijd gerekend met ${set.secs} s fragment + ± 12 s per nummer voor onthullen en afstrepen.</p>${firsts[3]<=firsts[1]+2&&set.rule!=='vol'&&!two?`<p style="margin:8px 0 0">Later dan ± nummer ${firsts[3]} lukt niet bij ${ruleName}: er zijn te veel rijen in de klas. Wil je langer spelen, kies dan ${set.rule==='rij'?'‘2 rijen’ of ':''}‘volle kaart’.</p>`:''}`;
+  },30);
+}
+const PF={3:[15,10.5],4:[11.5,8.5],5:[9.5,7]};
+function printCardHTML(n,card){
+  const sz=+set.size,[fb,fs]=PF[sz];
+  return `<div class="pcard"><h4>${esc(set.title)}<span>Kaart ${n}</span></h4><div class="pgrid" style="grid-template-columns:repeat(${sz},minmax(0,1fr));grid-template-rows:repeat(${sz},minmax(0,1fr))">`+
+    card.map(x=>x<0?`<div class="pcell free">VRIJ</div>`:`<div class="pcell"><b style="font-size:${fb}pt">${esc(songs[x].title)}</b><small style="font-size:${fs}pt">${esc(songs[x].artist)}</small></div>`).join('')+
+    `</div><div class="pfoot">Code ${esc(set.code)}·${listHash}</div></div>`;
+}
+function fitCells(){
+  // verklein de tekst in een vakje stap voor stap tot alles past
+  for(const c of document.querySelectorAll('#print .pcell')){
+    const b=c.querySelector('b'),s=c.querySelector('small');if(!b)continue;
+    let fb=parseFloat(b.style.fontSize),fs=s?parseFloat(s.style.fontSize):0,guard=0;
+    while((c.scrollHeight>c.clientHeight+1||c.scrollWidth>c.clientWidth+1)&&fb>6&&guard++<40){
+      fb-=0.5;b.style.fontSize=fb+'pt';if(s&&fs>5.5){fs=Math.max(5.5,fs-0.4);s.style.fontSize=fs+'pt'}
+    }
+  }
+}
+async function printCards(){
+  if(!cards.length)return;
+  const pages=[];for(let i=0;i<cards.length;i+=2){pages.push(`<div class="page">${printCardHTML(i+1,cards[i])}${cards[i+1]?printCardHTML(i+2,cards[i+1]):'<div></div>'}</div>`)}
+  $('print').innerHTML=pages.join('');
+  try{await document.fonts.ready}catch(e){}
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+  fitCells();window.print();
+}
+
+/* ---------- nummers testen ---------- */
+let testing=false;
+async function testAll(){
+  if(testing){testing=false;return}
+  testing=true;$('testBtn').textContent='Stop test';
+  const tb=$('testTable');
+  tb.innerHTML=songs.map((s,i)=>`<tr id="tr${i}"><td>${i+1}</td><td></td><td>${esc(s.artist)} – ${esc(s.title)}<br><span class="muted" id="tf${i}">…</span></td></tr>`).join('');
+  for(let i=0;i<songs.length&&testing;i++){
+    const key=norm(songs[i].term),cached=!!cache[key];let r=null;
+    try{r=await lookup(i)}catch(e){}
+    const row=$('tr'+i);
+    if(r){row.cells[1].innerHTML=`<img src="${esc(r.a.replace('600x600','100x100'))}" alt="">`;$('tf'+i).innerHTML=`<span class="ok">Gevonden:</span> ${esc(r.ar)} – ${esc(r.t)}`}
+    else{$('tf'+i).innerHTML='<span class="bad">Niet gevonden. Zet achter de regel | met een eigen zoekterm, of verwijder het nummer.</span>'}
+    if(!cached)await new Promise(ok=>setTimeout(ok,3000));
+  }
+  testing=false;$('testBtn').textContent='Test alle nummers';
+}
+
+/* ---------- instellingen koppelen ---------- */
+const binds={sTitle:'title',sSize:'size',sCount:'count',sCode:'code',sFree:'free',sRule:'rule',sLen:'len',sLen2:'len2',sSecs:'secs',sReveal:'reveal',sAlert:'alert'};
+const numeric=new Set(['size','count','free','len','len2','secs','alert']);
+for(const [id,k] of Object.entries(binds)){
+  $(id).value=set[k];
+  $(id).addEventListener('change',()=>{
+    let v=$(id).value;if(numeric.has(k))v=+v;
+    if(k==='count')v=Math.max(1,Math.min(60,v||30));
+    if(k==='code')v=(v||'KERST').toUpperCase().replace(/[^A-Z0-9]/g,'')||'KERST';
+    set[k]=v;$(id).value=v;LS.set('set',set);$('appTitle').textContent=set.title;
+    renderCards();renderBoard();syncRows();
+  });
+}
+function syncRows(){$('len2Row').style.display=set.rule==='rijvol'?'':'none'}
+syncRows();
+$('appTitle').textContent=set.title;
+
+/* ---------- events ---------- */
+document.querySelectorAll('nav [data-tab]').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('nav [data-tab]').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id===b.dataset.tab));
+}));
+document.addEventListener('fullscreenchange',()=>{$('fsBtn').textContent=document.fullscreenElement?'Scherm verkleinen':'Volledig scherm'});
+$('fsBtn').addEventListener('click',()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}});
+$('nextBtn').addEventListener('click',next);
+$('coverBtn').addEventListener('click',()=>{cur.cover=true;renderBoard()});
+$('titleBtn').addEventListener('click',()=>{cur.title=true;cur.cover=true;renderBoard()});
+$('pauseBtn').addEventListener('click',()=>{if(audio.paused){audio.play().then(()=>{$('stage').classList.add('spin');tick()}).catch(()=>{});$('pauseBtn').textContent='Pauze'}else{audio.pause();$('stage').classList.remove('spin');$('pauseBtn').textContent='Verder'}});
+$('replayBtn').addEventListener('click',playCurrent);
+$('toRound2').addEventListener('click',()=>{if(game){game.phase=2;LS.set('game',game);renderBoard();status('Ronde 2: we spelen door voor de volle kaart.')}});
+$('newBtn').addEventListener('click',()=>{if(!game||game.pos<0||confirmInline())newGame()});
+let confirmArmed=0;function confirmInline(){if(Date.now()-confirmArmed<4000)return true;confirmArmed=Date.now();status('Klik binnen 4 seconden nog eens op ‘Nieuw spel’ om het huidige spel te wissen.');return false}
+$('checkBtn').addEventListener('click',()=>{$('modal').classList.add('on');$('checkOut').innerHTML='';$('cardNo').value='';$('cardNo').focus()});
+$('closeModal').addEventListener('click',()=>$('modal').classList.remove('on'));
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')$('modal').classList.remove('on')});
+$('doCheck').addEventListener('click',checkCard);
+$('cardNo').addEventListener('keydown',e=>{if(e.key==='Enter')checkCard()});
+$('printBtn').addEventListener('click',printCards);
+$('list').addEventListener('input',()=>{$('dirty').hidden=$('list').value===listText});
+$('saveList').addEventListener('click',()=>{listText=$('list').value;$('dirty').hidden=true;LS.set('list:'+set.preset,listText);parseSongs();renderCards();renderBoard();$('saveList').textContent='Opgeslagen';setTimeout(()=>$('saveList').textContent='Opslaan',1500)});
+$('resetList').addEventListener('click',()=>{$('list').value=PRESETS[set.preset].list;$('dirty').hidden=$('list').value===listText});
+$('testBtn').addEventListener('click',testAll);
+document.addEventListener('keydown',e=>{
+  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||!$('spelen').classList.contains('on')||$('modal').classList.contains('on'))return;
+  const k=e.key.toLowerCase();
+  if(k===' '||k==='arrowright'){e.preventDefault();if(!$('nextBtn').disabled)next()}
+  else if(k==='h')$('coverBtn').click();else if(k==='t')$('titleBtn').click();
+  else if(k==='p')$('pauseBtn').click();else if(k==='r')$('replayBtn').click();
+  else if(k==='escape')$('modal').classList.remove('on');
+});
+
+/* ---------- start ---------- */
+$('list').value=listText;
+function markPreset(){document.querySelectorAll('#presetBar [data-preset]').forEach(b=>b.classList.toggle('gold',b.dataset.preset===set.preset))}
+function switchPreset(key){
+  if(key===set.preset)return;
+  if($('list').value!==listText){LS.set('list:'+set.preset,$('list').value)}
+  const from=PRESETS[set.preset],to=PRESETS[key],notes=[];
+  set.preset=key;
+  if(set.title===from.title)set.title=to.title;
+  if(set.code===from.code)set.code=to.code;
+  const songsCount=(LS.get('list:'+key,null)??to.list).split('\n').filter(l=>l.trim()&&!l.trim().startsWith('#')).length;
+  const fromSize=from.size||4,toSize=to.size||4;
+  if(+set.size===fromSize&&fromSize!==toSize){set.size=toSize;notes.push(`Kaartformaat staat nu op ${toSize}×${toSize}.`)}
+  if(songsCount<30&&+set.size>3){set.size=3;notes.push('Met maar '+songsCount+' nummers staat het kaartformaat op 3×3; bij 4×4 zouden de kaarten bijna gelijk zijn.')}
+  if(key==='mix')notes.push(`De mix bevat je kerstlijst en je hitlijst samen: ${songsCount} nummers.`);
+  LS.set('set',set);
+  listText=LS.get('list:'+key,null)??(key==='kerst'?LS.get('list',null):null)??to.list;
+  $('list').value=listText;$('dirty').hidden=true;
+  for(const [id,k] of Object.entries(binds))$(id).value=set[k];
+  $('appTitle').textContent=set.title;
+  $('presetNote').textContent=notes.join(' ');$('presetNote').hidden=!notes.length;
+  parseSongs();renderCards();renderBoard();syncRows();markPreset();
+}
+document.querySelectorAll('#presetBar [data-preset]').forEach(b=>b.addEventListener('click',()=>switchPreset(b.dataset.preset)));
+markPreset();
+
+/* ---------- hits online ophalen ---------- */
+$('fYear').value=new Date().getFullYear();
+const XMAS=/christmas|kerst|xmas|santa|snow|sneeuw|jingle|sleigh|rudolph|mistletoe|navidad|feliz|noel|holiday|silent night|stille nacht|happy new year|winter wonderland/i;
+const cleanTitle=t=>String(t).replace(/\s*[\(\[][^\)\]]*(edit|remix|version|feat\.?|ft\.|with|remaster|live|mix|orchestra)[^\)\]]*[\)\]]/gi,'').replace(/\s+-\s+(radio|single).*$/i,'').trim();
+const cleanArtist=a=>String(a).replace(/\s*\[\d+\]/g,'').replace(/\s+and\s+/g,' & ').trim();
+async function fetchNumberOnes(year){
+  const url=`https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent('List of Dutch Top 40 number-one singles of '+year)}&prop=text&format=json&formatversion=2&origin=*`;
+  const j=await (await fetch(url)).json();
+  if(!j.parse)return [];
+  const d=new DOMParser().parseFromString(j.parse.text,'text/html'),out=[];
+  for(const tr of d.querySelectorAll('table.wikitable tr')){
+    const cells=[...tr.cells].map(c=>c.textContent.replace(/\[\d+\]/g,'').trim());
+    const i=cells.findIndex(c=>/^["“].+["”]$/.test(c));
+    if(i>=0&&cells[i+1])out.push({artist:cleanArtist(cells[i+1]),title:cells[i].replace(/^["“]|["”]$/g,'')});
+  }
+  return out;
+}
+async function fetchItunesChart(year){
+  const j=await (await fetch('https://itunes.apple.com/nl/rss/topsongs/limit=100/json')).json();
+  return (j.feed.entry||[]).filter(e=>(e['im:releaseDate']?.label||'').startsWith(String(year)))
+    .map(e=>({artist:e['im:artist'].label,title:cleanTitle(e['im:name'].label)}));
+}
+$('fetchBtn').addEventListener('click',async()=>{
+  const year=+$('fYear').value,max=+$('fCount').value,st=$('fetchStatus');
+  if(!(year>=2000))return;
+  $('fetchBtn').disabled=true;st.textContent='Ophalen…';
+  let ones=[],chart=[],errs=[];
+  try{ones=await fetchNumberOnes(year)}catch(e){errs.push('Wikipedia')}
+  try{chart=await fetchItunesChart(year)}catch(e){errs.push('iTunes')}
+  const kerstTitles=new Set((LS.get('list:kerst',null)??DEFAULT_LIST).split('\n').map(l=>norm(l.split(' - ').slice(1).join(' - '))));
+  const seen=new Set(),picked=[];
+  for(const s of [...ones,...chart]){
+    const k=norm(s.title);
+    if(!k||seen.has(k)||XMAS.test(s.title+' '+s.artist)||kerstTitles.has(k))continue;
+    seen.add(k);picked.push(s);if(picked.length>=max)break;
+  }
+  $('fetchBtn').disabled=false;
+  if(!picked.length){st.textContent=errs.length?`Ophalen lukte niet (${errs.join(' en ')}). Controleer je internetverbinding.`:`Geen hits gevonden voor ${year}.`;return}
+  if(set.preset!=='hits')switchPreset('hits');
+  const today=new Date().toLocaleDateString('nl-NL');
+  $('list').value=`# Hits van ${year} (opgehaald op ${today})\n`+picked.map(s=>`${s.artist} - ${s.title}`).join('\n');
+  $('dirty').hidden=false;
+  if(/^Hits van \d{4}-bingo$/.test(set.title)){set.title=`Hits van ${year}-bingo`;$('sTitle').value=set.title;$('appTitle').textContent=set.title;LS.set('set',set)}
+  st.textContent=`${picked.length} nummers gevonden: ${Math.min(ones.length,picked.length)} nummer 1-hits, de rest uit de iTunes-hitlijst${errs.length?` (${errs.join(' en ')} gaf geen antwoord)`:''}. Loop de lijst na, haal weg wat leerlingen niet kennen en klik op Opslaan.`;
+});
+parseSongs();
+const IS_PHONE=new URLSearchParams(location.search).has('join');
+if(!IS_PHONE)renderCards();
+if(game&&game.sig!==sig())game=null;
+if(game&&game.pos>=0){cur={idx:game.seq[game.pos],res:cache[norm(songs[game.seq[game.pos]].term)]||null,cover:true,title:true}}
+renderBoard();
+
+/* ===================== QUIZ ===================== */
+const RT_DEFAULT={url:'https://npsmoygqbemlvhsomqdy.supabase.co',key:'sb_publishable__qO8h5kp0f0WhL-rhWS66A_3gb1qgm8',base:''};
+const QDEF={mode:'quiz',rounds:15,secs:20,players:'teams',nTeams:4,teams:['Team Rood','Team Blauw','Team Goud','Team Groen','Team Paars','Team Wit'],sbUrl:'',sbKey:'',base:''};
+let qs=Object.assign({},QDEF,LS.get('qset',{}));
+qs.teams=QDEF.teams.map((t,i)=>(qs.teams&&qs.teams[i])||t);
+let Q=LS.get('qgame',null);
+const saveQ=()=>LS.set('qgame',Q),saveQS=()=>LS.set('qset',qs);
+const MODES={quiz:{name:'Muziekquiz',ask:'Welk nummer hoor je?',info:'Er klinkt een fragment. Kies het juiste nummer uit vier. Snel antwoorden levert extra punten op.'},
+  intro:{name:'Intro-quiz',ask:'Welk nummer is dit?',info:'Eerst 2 seconden, dan 5, dan 10. Hoe eerder je het juiste nummer kiest, hoe meer punten.'},
+  jaar:{name:'Raad het jaar',ask:'In welk jaar kwam dit nummer uit?',info:'Titel en artiest staan op het bord. Raad het jaartal: precies goed levert het meeste op, ernaast scheelt punten.'}};
+const STAGES=[2,5,10],STAGE_PTS=[1000,600,300],TEAM_STAGE_PTS=[3,2,1],SHAPES=['s0','s1','s2','s3'];
+const sbConf=()=>({url:qs.sbUrl||RT_DEFAULT.url,key:qs.sbKey||RT_DEFAULT.key});
+const joinBase=()=>qs.base||RT_DEFAULT.base||(/^https?:$/.test(location.protocol)?location.origin+location.pathname:'');
+function joinUrl(){
+  const b=joinBase();if(!b||!Q)return '';
+  let u;try{u=new URL(b)}catch(e){return ''}
+  u.search='';u.hash='';u.searchParams.set('join',Q.code);
+  const c=sbConf();if(c.url!==RT_DEFAULT.url||c.key!==RT_DEFAULT.key){u.searchParams.set('s',c.url);u.searchParams.set('k',c.key)}
+  return u.toString();
+}
+const shortBase=()=>joinBase().replace(/^https?:\/\//,'').replace(/index\.html$/,'').replace(/\/$/,'');
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('laden mislukt'));document.head.appendChild(s)})}
+
+/* live verbinding (Supabase Realtime, broadcast) */
+async function rtOpen(code,onMsg,onStatus){
+  const c=sbConf();if(!c.url||!c.key)throw new Error('nocfg');
+  if(!window.supabase)await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js');
+  const client=window.supabase.createClient(c.url,c.key,{auth:{persistSession:false,autoRefreshToken:false}});
+  const ch=client.channel('muziekspel-'+code,{config:{broadcast:{self:false}}});
+  ch.on('broadcast',{event:'*'},m=>{try{onMsg(m.event,m.payload||{})}catch(e){console.error(e)}});
+  await new Promise((ok,no)=>{let done=false;ch.subscribe(st=>{if(onStatus)onStatus(st);if(done)return;if(st==='SUBSCRIBED'){done=true;ok()}else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){done=true;no(new Error(st))}})});
+  return {code,send:(event,payload)=>ch.send({type:'broadcast',event,payload}),close:()=>{try{client.removeChannel(ch)}catch(e){}}};
+}
+
+/* ---------- bord (host) ---------- */
+let rt=null,rtBusy=false;
+const qStatus=t=>{const e=$('qStatusLine');if(e)e.textContent=t||'';qLastStatus=t||''};let qLastStatus='';
+async function hostConnect(){
+  if(!Q||Q.players!=='phones'||rtBusy)return;
+  if(rt&&rt.code===Q.code)return;
+  if(rt){rt.close();rt=null}
+  rtBusy=true;
+  try{rt=await rtOpen(Q.code,hostMsg,st=>{if(st==='CLOSED'||st==='CHANNEL_ERROR'||st==='TIMED_OUT')qStatus('Live verbinding: '+st+'. Herlaad de pagina als telefoons niets meer ontvangen.')});qStatus('');broadcastState()}
+  catch(e){rt=null;qStatus(e.message==='nocfg'?'Vul eerst bij Quiz-instellingen de Supabase-gegevens in.':'Geen live verbinding ('+e.message+'). Controleer de internetverbinding.')}
+  rtBusy=false;renderQuiz();
+}
+function hostMsg(ev,p){
+  if(!Q||Q.players!=='phones')return;
+  if(ev==='join'&&p.pid){
+    const n=String(p.name||'Speler').trim().slice(0,20)||'Speler';
+    if(!Q.pl[p.pid])Q.pl[p.pid]={name:n,score:0};else Q.pl[p.pid].name=n;
+    saveQ();broadcastState();renderQuiz();
+  }else if(ev==='answer'&&p.pid&&Q.pl[p.pid]&&Q.phase==='q'&&p.qid===Q.qid&&!Q.answers[p.pid]){
+    Q.answers[p.pid]={a:Q.mode==='jaar'?Math.round(+p.a):+p.a,t:Date.now()-(Q.t0||Date.now()),s:Q.stage};
+    saveQ();renderQuizSide();
+    if(Object.keys(Q.answers).length>=Object.keys(Q.pl).length&&Q.mode!=='intro')qStatus('Iedereen heeft geantwoord. Druk op Onthul (spatie).');
+  }else if(ev==='hello')broadcastState();
+}
+function publicState(){
+  const st={phase:Q.phase==='load'?'wait':Q.phase,mode:Q.mode,qid:Q.qid,qn:Q.qi+1,total:Q.total,stage:Q.stage};
+  if((Q.phase==='q'||Q.phase==='reveal')&&Q.round){
+    if(Q.mode==='jaar'){const s=songs[Q.round.idx];st.song={t:s.title,a:s.artist}}else st.opts=Q.round.opts;
+  }
+  if(Q.phase==='end'){const o=rankPlayers();st.ranks={};o.forEach(([pid,pl],i)=>st.ranks[pid]={t:pl.score,r:i+1});st.n=o.length}
+  return st;
+}
+function broadcastState(){if(rt&&Q)rt.send('state',publicState())}
+const rankPlayers=()=>Object.entries(Q.pl).sort((a,b)=>b[1].score-a[1].score);
+const randCode=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ';let s='';for(let i=0;i<4;i++)s+=A[Math.floor(Math.random()*A.length)];return s};
+
+function newQuiz(keep){
+  stopQ();
+  const total=Math.min(+qs.rounds,songs.length);
+  Q={sig:listHash,mode:qs.mode,players:qs.players,code:(keep&&keep.code)||randCode(),pool:shuffle([...songs.keys()],Math.random),total,qi:-1,
+     phase:qs.players==='phones'?'lobby':'ready',round:null,stage:0,answers:{},teams:Array(+qs.nTeams).fill(0),pl:{},last:null,qid:'',t0:0};
+  if(keep&&keep.pl){Q.pl=keep.pl;Object.values(Q.pl).forEach(p=>p.score=0)}
+  saveQ();qStatus('');renderQuiz();
+  if(Q.players==='phones')hostConnect();else if(rt){rt.close();rt=null}
+  if(Q.pool.length)lookup(Q.pool[0]).catch(()=>{});
+}
+function makeOpts(idx){
+  const s=songs[idx],others=shuffle([...songs.keys()].filter(i=>i!==idx&&norm(songs[i].title)!==norm(s.title)),Math.random),pick=[],arts=new Set([norm(s.artist)]);
+  for(const i of others){if(pick.length>=3)break;const a=norm(songs[i].artist);if(arts.has(a))continue;arts.add(a);pick.push(i)}
+  for(const i of others){if(pick.length>=3)break;if(!pick.includes(i))pick.push(i)}
+  const all=shuffle([idx,...pick],Math.random);
+  return {opts:all.map(i=>({t:songs[i].title,a:songs[i].artist})),correct:all.indexOf(idx)};
+}
+let qBusy=false;
+async function startRound(){
+  if(qBusy||!Q)return;
+  if(Q.qi+1>=Q.total){endQuiz();return}
+  qBusy=true;stopQ();Q.phase='load';renderQuiz();broadcastState();
+  let picked=null;
+  while(Q.pool.length){
+    const idx=Q.pool.shift();let res=null;
+    try{res=await lookup(idx)}catch(e){}
+    if(!res)continue;
+    const year=songs[idx].year||(+res.y||null);
+    if(Q.mode==='jaar'&&!year)continue;
+    picked={idx,res,year};break;
+  }
+  qBusy=false;
+  if(!picked){qStatus('Geen speelbare nummers meer gevonden. Is er internet?');endQuiz();return}
+  Q.qi++;Q.qid=Q.code+(Q.qi+1)+'-'+Date.now().toString(36);
+  const o=makeOpts(picked.idx);
+  Q.round={idx:picked.idx,year:picked.year,u:picked.res.u,a:picked.res.a,opts:o.opts,correct:o.correct};
+  Q.answers={};Q.stage=0;Q.phase='q';Q.last=null;Q.t0=Date.now();saveQ();
+  qStatus('');broadcastState();renderQuiz();
+  qPlay(Q.mode==='intro'?STAGES[0]:+qs.secs);
+  if(Q.pool.length)lookup(Q.pool[0]).catch(()=>{});
+}
+function nextStage(){
+  if(!Q||Q.phase!=='q'||Q.mode!=='intro'||Q.stage>=2)return;
+  Q.stage++;saveQ();broadcastState();renderQuiz();qPlay(STAGES[Q.stage]);
+}
+function reveal(){
+  if(!Q||Q.phase!=='q')return;
+  const r=Q.round,res={};
+  if(Q.players==='phones'){
+    for(const [pid,pl] of Object.entries(Q.pl)){
+      const an=Q.answers[pid];let p=0,ok=false;
+      if(an){
+        if(Q.mode==='jaar'){const d=Math.abs(an.a-r.year);p=d===0?1000:d===1?700:d===2?500:d<=5?250:0;ok=d<=2}
+        else{ok=an.a===r.correct;if(ok)p=Q.mode==='intro'?STAGE_PTS[an.s]:Math.round(500+500*Math.max(0,1-an.t/(+qs.secs*1000)))}
+      }
+      pl.score+=p;res[pid]={p,ok,a:an?an.a:null};
+    }
+    rankPlayers().forEach(([pid,pl],i)=>{res[pid].t=pl.score;res[pid].r=i+1});
+  }
+  Q.last=res;Q.phase='reveal';saveQ();
+  const s=songs[r.idx];
+  if(rt)rt.send('reveal',{qid:Q.qid,correct:r.correct,year:r.year,title:s.title,artist:s.artist,res,n:Object.keys(Q.pl).length});
+  broadcastState();renderQuiz();
+  if(Q.mode==='intro')qPlay(+qs.secs,0);
+}
+function endQuiz(){if(!Q)return;stopQ();Q.phase='end';saveQ();broadcastState();renderQuiz()}
+function qPrimary(){
+  if(!Q)return newQuiz();
+  if(Q.phase==='q')return reveal();
+  if(Q.phase==='end')return newQuiz(Q.players==='phones'?{code:Q.code,pl:Q.pl}:null);
+  if(Q.phase==='reveal'&&Q.qi+1>=Q.total)return endQuiz();
+  if(Q.phase==='lobby'||Q.phase==='ready'||Q.phase==='reveal')return startRound();
+}
+
+/* audio */
+let qStopT=null,qRaf=null;
+function qSpin(on){$('qStage').classList.toggle('spin',!!on)}
+function stopQ(){clearTimeout(qStopT);cancelAnimationFrame(qRaf);if(!audio.paused&&$('quiz').classList.contains('on'))audio.pause();qSpin(false);const pr=$('qProg');if(pr)pr.style.width='0'}
+function qPlay(secs,from=0){
+  if(!Q||!Q.round)return;
+  clearTimeout(qStopT);cancelAnimationFrame(qRaf);clearInterval(fadeT);
+  if(audio.src!==Q.round.u)audio.src=Q.round.u;
+  audio.volume=1;
+  const go=()=>{
+    try{audio.currentTime=from}catch(e){}
+    audio.play().then(()=>{
+      qSpin(true);const t0=performance.now();
+      const tick=()=>{const el=(performance.now()-t0)/1000,pr=$('qProg');if(pr)pr.style.width=Math.min(100,el/secs*100)+'%';if(el<secs&&!audio.paused)qRaf=requestAnimationFrame(tick)};tick();
+      qStopT=setTimeout(()=>{audio.pause();qSpin(false)},secs*1000);
+    }).catch(()=>qStatus('De browser blokkeerde het geluid. Klik op Herhaal.'));
+  };
+  if(audio.readyState>=1)go();else audio.addEventListener('loadedmetadata',go,{once:true});
+}
+function qReplay(){if(!Q||!Q.round)return;qPlay(Q.phase==='q'&&Q.mode==='intro'?STAGES[Q.stage]:+qs.secs)}
+function qPause(){if(!Q||!Q.round)return;if(audio.paused){audio.play().then(()=>qSpin(true)).catch(()=>{})}else{clearTimeout(qStopT);audio.pause();qSpin(false)}}
+
+/* ---------- tekenen ---------- */
+const optHTML=(o,i,extra='')=>`<div class="opt o${i}${extra}"><span class="sh ${SHAPES[i]}" aria-hidden="true"></span><span>${esc(o.t)}<small>${esc(o.a)}</small></span>`;
+let qrLib=null;
+async function drawQR(el,url){
+  if(!url){el.innerHTML='<p style="color:#14231d;text-align:center;padding:12px">Zet de app eerst online en vul het adres in bij Quiz-instellingen.</p>';return}
+  if(el.dataset.url===url)return;
+  try{if(!window.qrcode)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js');
+    const qr=window.qrcode(0,'M');qr.addData(url);qr.make();el.innerHTML=qr.createSvgTag(6,2);el.dataset.url=url;
+  }catch(e){el.innerHTML='<p style="color:#14231d;text-align:center;padding:12px">QR-code laden lukte niet (geen internet?).</p>'}
+}
+function renderQuiz(){
+  if(Q&&Q.sig!==listHash){Q=null;saveQ()}
+  const mode=Q?Q.mode:qs.mode,M=MODES[mode];
+  document.querySelectorAll('#qModeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
+  $('qInfo').textContent=`Lijst: ${PRESETS[set.preset].name} · ${songs.length} nummers`;
+  const main=$('qMain'),cover=$('qCover'),qrBox=$('qQr'),disc=$('qArt').querySelector('.disc');
+  const lobby=Q&&Q.phase==='lobby';
+  qrBox.hidden=!lobby;disc.style.visibility=lobby?'hidden':'';
+  const showCov=Q&&Q.round&&Q.phase==='reveal'&&Q.round.a;
+  if(showCov){if(cover.dataset.src!==Q.round.a){cover.src=Q.round.a;cover.dataset.src=Q.round.a;cover.hidden=false;pop(cover)}}else{cover.hidden=true;cover.dataset.src=''}
+  let html='';
+  const bar='<div class="bar"><i id="qProg"></i></div>';
+  const status=`<div class="status muted" id="qStatusLine">${esc(qLastStatus)}</div>`;
+  if(!Q){
+    html=`<div class="num">${esc(M.name)}</div><div class="qprompt">${esc(M.info)}</div>
+      <p class="muted">${qs.players==='phones'?'Leerlingen doen mee met hun telefoon.':`${qs.nTeams} teams; jij geeft de punten.`} ${qs.rounds} vragen. Aanpassen kan bij Quiz-instellingen.</p>
+      <div class="ctrl"><button class="primary" data-q="primary">Nieuwe quiz</button></div>${status}`;
+  }else if(lobby){
+    const url=joinUrl(),names=Object.values(Q.pl).map(p=>`<span class="pchip">${esc(p.name)}</span>`).join('');
+    html=`<div class="num">Doe mee!</div>
+      <div class="qprompt">Scan de QR-code${shortBase()?` of ga naar <b>${esc(shortBase())}</b>`:''} en vul je naam in.</div>
+      <div class="muted">Spelcode</div><div class="code">${esc(Q.code)}</div>
+      <div class="pchips">${names||'<span class="muted">Nog niemand… </span>'}</div>
+      <div class="ctrl"><button class="primary" data-q="primary">Start de quiz</button></div>${status}`;
+    drawQR(qrBox,url);
+  }else if(Q.phase==='ready'){
+    html=`<div class="num">${esc(M.name)}</div><div class="qprompt">${esc(M.info)}</div>
+      <div class="ctrl"><button class="primary" data-q="primary">Eerste vraag</button></div>${status}`;
+  }else if(Q.phase==='load'){
+    html=`<div class="num"><span class="big">${Q.qi+2}</span><span class="of">van ${Q.total}</span></div><div class="qprompt">Nummer zoeken…</div>${status}`;
+  }else if(Q.phase==='q'||Q.phase==='reveal'){
+    const r=Q.round,s=songs[r.idx],rev=Q.phase==='reveal';
+    let body='';
+    if(Q.mode==='jaar'){
+      body=`<div class="qsong">${esc(s.title)}<small>${esc(s.artist)}</small></div>
+        <div class="yearbig">${rev?r.year:'????'}</div>`;
+      if(rev&&Q.players==='phones'){
+        const close=Object.entries(Q.answers).sort((a,b)=>Math.abs(a[1].a-r.year)-Math.abs(b[1].a-r.year)).slice(0,3)
+          .map(([pid,an])=>`<li><b>${an.a}</b> ${esc((Q.pl[pid]||{}).name||'?')}</li>`).join('');
+        if(close)body+=`<p class="muted" style="margin:10px 0 0">Dichtstbij:</p><ul class="close3">${close}</ul>`;
+      }
+    }else{
+      const counts=[0,0,0,0];if(rev)Object.values(Q.answers).forEach(an=>{if(counts[an.a]!=null)counts[an.a]++});
+      body=`<div class="opts${rev?' done':''}">${r.opts.map((o,i)=>optHTML(o,i,rev&&i===r.correct?' right':'')+(rev&&Q.players==='phones'?`<span class="cnt">${counts[i]}</span>`:'')+'</div>').join('')}</div>`;
+    }
+    let ctrl='';
+    if(!rev){
+      if(Q.mode==='intro'&&Q.stage<2)ctrl+=`<button class="gold" data-q="stage">Speel ${STAGES[Q.stage+1]} s</button>`;
+      ctrl+=`<button class="primary" data-q="primary">Onthul</button><button data-q="replay">Herhaal</button><button data-q="pause">Pauze</button>`;
+    }else{
+      ctrl+=`<button class="primary" data-q="primary">${Q.qi+1>=Q.total?'Eindstand':'Volgende vraag'}</button><button data-q="replay">Herhaal</button>`;
+    }
+    const stageTxt=Q.mode==='intro'?` · ${STAGES[Q.stage]} seconden${Q.players==='phones'?` · nu ${STAGE_PTS[Q.stage]} punten`:''}`:'';
+    html=`<div class="num"><span class="big">${Q.qi+1}</span><span class="of">van ${Q.total}${esc(stageTxt)}</span></div>
+      <div class="qprompt">${rev&&Q.mode!=='jaar'?`${esc(s.title)} <span class="muted">· ${esc(s.artist)}</span>`:esc(M.ask)}</div>
+      ${body}${bar}<div class="ctrl">${ctrl}</div>${status}`;
+  }else if(Q.phase==='end'){
+    const list=Q.players==='phones'?rankPlayers().slice(0,5).map(([,p])=>[p.name,p.score]):Q.teams.map((t,i)=>[qs.teams[i],t]).sort((a,b)=>b[1]-a[1]);
+    html=`<div class="num">Eindstand</div>
+      <p class="bingo">Gewonnen!${[[-150,-60],[140,-70],[-110,50],[170,40],[0,-90],[-200,0],[220,-20],[60,70]].map(([x,y],i)=>`<i style="--x:${x}px;--y:${y}px;animation-delay:${i*25}ms"></i>`).join('')}</p>
+      <ol class="podium">${list.map(([n,p],i)=>`<li><b>${i+1}</b>${esc(n)}<span class="p">${p}</span></li>`).join('')||'<li>Niemand deed mee.</li>'}</ol>
+      <div class="ctrl"><button class="primary" data-q="primary">Nog een keer</button></div>${status}`;
+  }
+  main.innerHTML=html;
+  renderQuizSide();
+}
+function renderQuizSide(){
+  const side=$('qSide');
+  if(!Q){side.innerHTML=`<h3>Zo werkt het</h3><p class="muted">Kies bovenaan de spelvorm. De nummers komen uit de lijst die bij <b>Nummers</b> actief is. Voor <i>Raad het jaar</i> werkt de Top 2000-lijst het best: daar staan de jaartallen al in.</p><p class="muted">Toetsen: <kbd>spatie</kbd> volgende stap · <kbd>R</kbd> herhaal · <kbd>P</kbd> pauze</p>`;return}
+  let html='';
+  if(Q.players==='phones'){
+    const n=Object.keys(Q.pl).length,a=Object.keys(Q.answers).length;
+    html+=`<p class="muted" style="margin:0 0 6px">Meedoen: code <b style="color:var(--gold)">${esc(Q.code)}</b>${shortBase()?` op ${esc(shortBase())}`:''}</p>`;
+    if(Q.phase==='q')html+=`<div class="alert" style="background:var(--pine3)">${a} van ${n} hebben geantwoord</div>`;
+    html+=`<h3>Ranglijst <span class="muted">(${n} spelers)</span></h3><div class="score">`+
+      (rankPlayers().slice(0,10).map(([pid,p],i)=>{const last=Q.last&&Q.last[pid];return `<div class="team"><span class="rk">${i+1}</span><span class="nm">${esc(p.name)}</span>${last&&Q.phase==='reveal'&&last.p?`<span class="muted">+${last.p}</span>`:''}<span class="pt">${p.score}</span></div>`}).join('')||'<p class="muted">Nog geen spelers.</p>')+`</div>`;
+  }else{
+    const val=Q.mode==='intro'?TEAM_STAGE_PTS[Q.stage]:1;
+    html+=`<h3>Teams</h3><div class="score">`+Q.teams.map((t,i)=>`<div class="team"><span class="nm">${esc(qs.teams[i])}</span><button data-team="${i}" data-d="-1" aria-label="Punt eraf voor ${esc(qs.teams[i])}">−</button><span class="pt">${t}</span><button class="gold" data-team="${i}" data-d="${val}" aria-label="${val} punt erbij voor ${esc(qs.teams[i])}">+${val}</button></div>`).join('')+`</div>`;
+    if(Q.mode==='intro')html+=`<p class="muted">Intro-quiz: na 2 s goed = 3 punten, na 5 s = 2, na 10 s = 1.</p>`;
+  }
+  html+=`<div class="ctrl"><button data-q="new">Nieuwe quiz</button></div><p class="muted">Toetsen: <kbd>spatie</kbd> volgende stap · <kbd>R</kbd> herhaal · <kbd>P</kbd> pauze</p>`;
+  side.innerHTML=html;
+}
+
+/* ---------- events quiz ---------- */
+{
+  const art=$('qArt'),d=$('art').querySelector('svg').cloneNode(true);art.prepend(d);
+  const qr=document.createElement('div');qr.className='qr';qr.id='qQr';qr.hidden=true;qr.style.cssText='position:absolute;inset:0;border-radius:18px';art.appendChild(qr);
+}
+let newArmed=0;
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-q],[data-team]');if(!b||!$('quiz').contains(b))return;
+  if(b.dataset.team!=null){if(!Q)return;Q.teams[+b.dataset.team]=Math.max(0,Q.teams[+b.dataset.team]+(+b.dataset.d));saveQ();renderQuizSide();return}
+  const a=b.dataset.q;
+  if(a==='primary')qPrimary();else if(a==='stage')nextStage();else if(a==='replay')qReplay();else if(a==='pause')qPause();
+  else if(a==='new'){if(Q&&Q.qi>=0&&Q.phase!=='end'&&Date.now()-newArmed>4000){newArmed=Date.now();qStatus('Klik binnen 4 seconden nog eens op Nieuwe quiz om de scores te wissen.');return}
+    newQuiz(Q&&Q.players==='phones'&&qs.players==='phones'?{code:Q.code,pl:Q.pl}:null)}
+});
+document.querySelectorAll('#qModeSeg button').forEach(b=>b.addEventListener('click',()=>{
+  const m=b.dataset.m;if(Q&&Q.mode===m)return;
+  qs.mode=m;saveQS();
+  if(Q&&(Q.phase==='lobby'||Q.phase==='ready')){Q.mode=m;saveQ();broadcastState();renderQuiz();return}
+  if(Q)newQuiz(Q.players==='phones'&&qs.players==='phones'?{code:Q.code,pl:Q.pl}:null);else renderQuiz();
+}));
+function fillQSet(){
+  $('qRounds').value=qs.rounds;$('qSecs').value=qs.secs;$('qPlayers').value=qs.players;$('qNTeams').value=qs.nTeams;
+  $('qBase').value=qs.base;$('qSbUrl').value=qs.sbUrl;$('qSbKey').value=qs.sbKey;
+  $('qBase').placeholder=RT_DEFAULT.base||'https://jouw-app.vercel.app';$('qSbUrl').placeholder=RT_DEFAULT.url||'https://xxxx.supabase.co';$('qSbKey').placeholder=RT_DEFAULT.key?'(ingebouwd, leeg laten)':'sb_publishable_…';
+  drawTeamNames();syncQBoxes();
+}
+function drawTeamNames(){$('qTeamNames').innerHTML=qs.teams.slice(0,+$('qNTeams').value).map((t,i)=>`<input data-tn="${i}" value="${esc(t)}" aria-label="Naam team ${i+1}" maxlength="24">`).join('')}
+function syncQBoxes(){const ph=$('qPlayers').value==='phones';$('qTeamsBox').hidden=ph;$('qPhonesBox').hidden=!ph}
+$('qPlayers').addEventListener('change',syncQBoxes);
+$('qNTeams').addEventListener('change',()=>{document.querySelectorAll('[data-tn]').forEach(i=>qs.teams[+i.dataset.tn]=i.value.trim()||qs.teams[+i.dataset.tn]);drawTeamNames()});
+$('qSetBtn').addEventListener('click',()=>{fillQSet();$('qModal').classList.add('on')});
+$('qSetClose').addEventListener('click',()=>$('qModal').classList.remove('on'));
+$('qModal').addEventListener('click',e=>{if(e.target.id==='qModal')$('qModal').classList.remove('on')});
+$('qSetSave').addEventListener('click',()=>{
+  document.querySelectorAll('[data-tn]').forEach(i=>qs.teams[+i.dataset.tn]=i.value.trim()||QDEF.teams[+i.dataset.tn]);
+  const before=JSON.stringify([qs.players,qs.nTeams,qs.rounds]);
+  qs.rounds=+$('qRounds').value;qs.secs=+$('qSecs').value;qs.players=$('qPlayers').value;qs.nTeams=+$('qNTeams').value;
+  qs.base=$('qBase').value.trim();qs.sbUrl=$('qSbUrl').value.trim();qs.sbKey=$('qSbKey').value.trim();saveQS();
+  $('qModal').classList.remove('on');
+  if(Q&&JSON.stringify([qs.players,qs.nTeams,qs.rounds])!==before){
+    if(Q.qi<0)newQuiz(Q.players==='phones'&&qs.players==='phones'?{code:Q.code,pl:Q.pl}:null);
+    else qStatus('De nieuwe instellingen gelden vanaf de volgende nieuwe quiz.');
+  }
+  renderQuiz();
+});
+document.querySelectorAll('nav [data-tab]').forEach(b=>b.addEventListener('click',()=>{
+  if(b.dataset.tab==='quiz'){stopAudio();renderQuiz();hostConnect()}else{clearTimeout(qStopT);cancelAnimationFrame(qRaf);qSpin(false);if(!audio.paused&&Q&&Q.round&&audio.src===Q.round.u)audio.pause()}
+}));
+document.addEventListener('keydown',e=>{
+  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||!$('quiz').classList.contains('on')||$('qModal').classList.contains('on'))return;
+  const k=e.key.toLowerCase();
+  if(k===' '){e.preventDefault();qPrimary()}else if(k==='r')qReplay();else if(k==='p')qPause();
+  else if(k==='arrowright'&&Q&&Q.phase==='q'&&Q.mode==='intro')nextStage();
+});
+
+/* ---------- telefoon (speler) ---------- */
+function startPhone(params){
+  document.body.classList.add('phone');document.title='Meedoen met de muziekquiz';
+  if(params.get('s'))qs.sbUrl=params.get('s');if(params.get('k'))qs.sbKey=params.get('k');
+  const code=(params.get('join')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
+  let pid=LS.get('pid',null);if(!pid){pid=Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);LS.set('pid',pid)}
+  const P={name:LS.get('pname',''),joined:false,st:null,rev:null,mine:{},conn:'',ch:null,yr:''};
+  const el=$('phone');
+  const shell=(inner)=>`<h2>Muziekquiz</h2>${code?`<div class="muted">Spelcode <b style="color:var(--gold)">${esc(code)}</b>${P.joined?` · ${esc(P.name)}`:''}</div>`:''}${inner}`;
+  function draw(){
+    let h='';
+    if(!code){h=`<div class="card2"><p class="big">Vul de spelcode van het bord in</p><input id="pCode" maxlength="6" autocapitalize="characters" autocomplete="off"><div class="ctrl"><button class="primary" id="pGoCode">Verder</button></div></div>`}
+    else if(!P.joined){h=`<div class="card2"><p class="big">Wat is je naam?</p><input id="pName" maxlength="20" value="${esc(P.name)}" autocomplete="nickname"><div class="ctrl"><button class="primary" id="pJoin">Doe mee</button></div>${P.conn==='err'?'<p class="bad">Verbinden lukte niet. Controleer je internet en probeer opnieuw.</p>':P.conn==='…'?'<p class="muted">Verbinden…</p>':''}</div>`}
+    else{
+      const st=P.st;
+      if(P.conn==='err')h=`<div class="card2"><p class="bad big">Verbinding verbroken.</p><div class="ctrl"><button class="primary" id="pRetry">Opnieuw verbinden</button></div></div>`;
+      else if(!st||st.phase==='lobby'||st.phase==='ready'||st.phase==='wait')h=`<div class="card2"><p class="big">Je doet mee!</p><p class="muted">Kijk naar het bord. De vraag verschijnt zo hier.</p></div>`;
+      else if(st.phase==='q'){
+        const mine=P.mine[st.qid];
+        if(mine!==undefined)h=`<div class="card2"><p class="big">Antwoord verstuurd</p><p class="muted">${st.mode==='jaar'?`Jouw jaartal: <b>${esc(mine)}</b>`:`Jij koos: <b>${esc(st.opts[mine].t)}</b>`}. Wacht op de onthulling.</p></div>`;
+        else if(st.mode==='jaar'){
+          h=`<div class="card2"><p class="muted" style="margin:0">Vraag ${st.qn} van ${st.total}</p><p class="big" style="margin:6px 0 0">${esc(st.song.t)}</p><p class="muted" style="margin:0 0 12px">${esc(st.song.a)}</p>
+            <div class="yr"><button data-yd="-1" aria-label="Een jaar eerder">−</button><input id="pYear" inputmode="numeric" maxlength="4" placeholder="jaar" value="${esc(P.yr)}" aria-label="Jaartal"><button data-yd="1" aria-label="Een jaar later">+</button></div>
+            <div class="ctrl"><button class="primary" id="pSendYear" style="width:100%">Verstuur</button></div></div>`;
+        }else{
+          h=`<p class="muted" style="margin:0">Vraag ${st.qn} van ${st.total}${st.mode==='intro'?` · nu ${STAGE_PTS[st.stage]} punten`:''}</p><div class="pb">${st.opts.map((o,i)=>`<button class="opt o${i}" data-pa="${i}"><span class="sh ${SHAPES[i]}" aria-hidden="true"></span><span>${esc(o.t)}<small>${esc(o.a)}</small></span></button>`).join('')}</div>`;
+        }
+      }else if(st.phase==='reveal'){
+        const rv=P.rev,me=rv&&rv.res&&rv.res[pid];
+        const answer=st.mode==='jaar'?(rv?`${esc(rv.title)} kwam uit in <b>${rv.year}</b>.`:''):(rv?`Het was <b>${esc(rv.title)}</b> van ${esc(rv.artist)}.`:'');
+        if(!rv)h=`<div class="card2"><p class="big">Even wachten…</p></div>`;
+        else if(!me)h=`<div class="card2"><p class="big">Je deed deze vraag nog niet mee.</p><p>${answer}</p></div>`;
+        else h=`<div class="card2"><p class="res ${me.p?'ok':'bad'}">${me.p?(me.ok?'Goed!':'Bijna!'):me.a===null?'Geen antwoord':'Helaas'}</p><p class="big">+${me.p} punten</p><p>${answer}</p><p class="muted">Totaal ${me.t} punten · plek ${me.r} van ${rv.n}</p></div>`;
+      }else if(st.phase==='end'){
+        const me=st.ranks&&st.ranks[pid];
+        h=`<div class="card2"><p class="big">Einde van de quiz</p>${me?`<p class="res">Plek ${me.r}</p><p class="muted">van ${st.n} spelers, met ${me.t} punten</p>`:''}</div>`;
+      }
+    }
+    el.innerHTML=shell(h);
+  }
+  async function connect(){
+    P.conn='…';draw();
+    try{
+      if(P.ch)P.ch.close();
+      P.ch=await rtOpen(code,onMsg,st=>{if((st==='CLOSED'||st==='CHANNEL_ERROR'||st==='TIMED_OUT')&&P.joined){P.conn='err';draw()}});
+      P.conn='ok';P.joined=true;P.ch.send('join',{pid,name:P.name});draw();
+    }catch(e){P.conn='err';draw()}
+  }
+  function onMsg(ev,p){
+    if(ev==='state'){if(!P.st||p.qid!==P.st.qid){P.rev=null;P.yr=''}P.st=p;draw()}
+    else if(ev==='reveal'&&P.st&&p.qid===P.st.qid){P.rev=p;draw()}
+  }
+  function send(a){if(!P.st||P.mine[P.st.qid]!==undefined||!P.ch)return;P.mine[P.st.qid]=a;P.ch.send('answer',{pid,qid:P.st.qid,a});draw()}
+  el.addEventListener('click',e=>{
+    const t=e.target.closest('button');if(!t)return;
+    if(t.id==='pGoCode'){const c=($('pCode').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c){const u=new URL(location.href);u.searchParams.set('join',c);location.href=u.toString()}}
+    else if(t.id==='pJoin'){const n=$('pName').value.trim().slice(0,20);if(!n){$('pName').focus();return}P.name=n;LS.set('pname',n);connect()}
+    else if(t.id==='pRetry')connect();
+    else if(t.dataset.pa!=null)send(+t.dataset.pa);
+    else if(t.dataset.yd){const i=$('pYear');let v=parseInt(i.value,10);if(!(v>1000))v=2000;v+=+t.dataset.yd;i.value=v;P.yr=String(v)}
+    else if(t.id==='pSendYear'){const v=parseInt($('pYear').value,10);if(!(v>=1900&&v<=2100)){$('pYear').focus();return}send(v)}
+  });
+  el.addEventListener('input',e=>{if(e.target.id==='pYear')P.yr=e.target.value.replace(/\D/g,'').slice(0,4)});
+  el.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='pName')$('pJoin').click();else if(e.target.id==='pCode')$('pGoCode').click();else if(e.target.id==='pYear')$('pSendYear').click()});
+  draw();
+  if(code&&P.name)connect();
+}
+
+if(IS_PHONE)startPhone(new URLSearchParams(location.search));
+}
+</script>
+</body>
+</html>
